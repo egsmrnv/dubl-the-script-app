@@ -1,0 +1,35 @@
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { parse } from '../src/domain/parser.ts'
+import { analyse } from '../src/domain/resources.ts'
+import { rundown, screenplay } from '../src/domain/export.ts'
+
+function example(name: string) {
+  return parse(readFileSync(new URL('../examples/' + name + '.txt', import.meta.url), 'utf8'), name)
+}
+
+test('Образец кино — три вида замечаний и единое имя после решения', () => {
+  const project = example('film')
+  const result = analyse(project)
+  assert.equal(project.scenes.length, 3)
+  assert.equal(result.issues.length, 3)
+  assert.equal(result.issues.filter((i) => i.normalize).length, 1)
+  assert.equal(project.scenes[2].time, '')
+  const pair = result.issues.find((i) => i.pair)!.pair!
+  project.decisions.push({ ...pair, chosen: pair.a })
+  assert.match(screenplay(project), /ЕГОР СМИРНОВ \(ЗК\)/)
+  assert.equal(analyse(project).records.length, 7)
+})
+
+test('Образец ТВ — служебные подписи не становятся персонажами', () => {
+  const project = example('tv')
+  assert.equal(project.scenes.length, 3)
+  const { records } = analyse(project)
+  assert.deepEqual(
+    records.filter((r) => r.cat === 'Персонажи').map((r) => r.name),
+    ['Ведущая'],
+  )
+  assert.ok(records.some((r) => r.name === 'Автобус'))
+  assert.match(rundown(project), /ЗКТ: Первая смена/)
+})
