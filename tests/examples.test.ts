@@ -9,16 +9,17 @@ function example(name: string) {
   return parse(readFileSync(new URL('../examples/' + name + '.txt', import.meta.url), 'utf8'), name)
 }
 
-test('Образец кино — три вида замечаний и единое имя после решения', () => {
+test('Образец кино — проверка представлений и единое имя после решения', () => {
   const project = example('film')
   const result = analyse(project)
   assert.equal(project.scenes.length, 3)
-  assert.equal(result.issues.length, 3)
+  assert.equal(result.issues.filter((i) => !i.body).length, 3)
+  assert.equal(result.issues.filter((i) => i.body).length, 2)
   assert.equal(result.issues.filter((i) => i.normalize).length, 1)
   assert.equal(project.scenes[2].time, '')
   const pair = result.issues.find((i) => i.pair)!.pair!
   project.decisions.push({ ...pair, chosen: pair.a })
-  assert.match(screenplay(project), /ЕГОР СМИРНОВ \(ЗК\)/)
+  assert.match(screenplay(project), /ЕГОР СМИРНОВ\n\(за кадром\)/)
   assert.equal(analyse(project).records.length, 7)
 })
 

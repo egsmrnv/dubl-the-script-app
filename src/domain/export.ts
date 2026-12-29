@@ -1,21 +1,11 @@
-import { heading, type Project } from './model.ts'
+import { paragraphs } from './layout.ts'
+import { type Project } from './model.ts'
 import { rendered, type Analysis } from './resources.ts'
 
 export function screenplay(p: Project) {
-  return [
-    p.intro,
-    ...p.scenes.map((s) => {
-      const lines = [heading(s, p)]
-      for (const b of s.blocks) {
-        const k = b.attrs.kind
-        if (k !== 'dialogue' && k !== 'aside') lines.push('')
-        lines.push(rendered(b, p))
-      }
-      return lines.join('\n')
-    }),
-  ]
-    .filter(Boolean)
-    .join('\n\n')
+  return paragraphs(p)
+    .map((b) => '\n'.repeat(b.gap) + b.text)
+    .join('\n')
 }
 export const clock = (seconds: number) =>
   [Math.floor(seconds / 60), seconds % 60].map((part) => String(part).padStart(2, '0')).join(':')

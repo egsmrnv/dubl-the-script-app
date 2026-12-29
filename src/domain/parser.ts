@@ -33,7 +33,7 @@ const unit = Object.keys(markers)
   .join('|')
 const prefix = new RegExp(`^(${unit})(?:\\.?\\s*[/+]\\s*(${unit}))?(?=[.\\s:–—-]|$)[.\\s:–—-]*`, 'iu')
 const day =
-  /(?:^|[\s.:\-–—,]+)(раннее утро|поздний вечер|день|ночь|утро|вечер|рассвет|закат|сумерки|полдень|полночь|позже|продолжение|непрерывно|day|night|morning|evening|dawn|dusk|continuous)\s*[.,]*$/iu
+  /(?:^|[\s.:\-–—,]+)(раннее утро|поздний вечер|день|ночь|утро|вечер|рассвет|восход|закат|сумерки|полдень|полночь|позже|продолжение|непрерывно|day|night|morning|evening|dawn|dusk|continuous)\s*[.,]*$/iu
 const times: Record<string, string> = {
   day: 'День',
   night: 'Ночь',
@@ -64,7 +64,7 @@ export function readHeading(line: string) {
     return
   const place: Place = m ? (m[2] ? 'both' : markers[m[1].toUpperCase()]) : 'unknown'
   rest = rest.slice(m?.[0].length ?? 0).trim()
-  const t = day.exec(rest)
+  const t = /(?:^|\s+(?:[–—-]\s*)?)(\d{4},\s*ВОСПОМИНАНИЕ|\d{1,2}[:.]\d{2})$/iu.exec(rest) ?? day.exec(rest)
   const time = t ? (times[key(t[1])] ?? titleCase(t[1].toUpperCase())) : ''
   const location = titleCase(
     rest
@@ -74,9 +74,14 @@ export function readHeading(line: string) {
   )
   return { number: number?.[1] || suffix?.[1] || '', location, place, time, raw: line }
 }
+export const cueText = (s: string) =>
+  s
+    .trim()
+    .replace(/[:：]$/u, '')
+    .trimEnd()
 const cueSuffix = /\s*(\([^()]+\))\s*$/u
-export const speaker = (s: string) => formal(s.replace(cueSuffix, '').replace(/^@/, '').trim())
-export const suffixOf = (s: string) => s.match(cueSuffix)?.[0] ?? ''
+export const speaker = (s: string) => formal(cueText(s).replace(cueSuffix, '').replace(/^@/, '').trim())
+export const suffixOf = (s: string) => cueText(s).match(cueSuffix)?.[0] ?? ''
 const name = /^[\p{L}][\p{L}'’\d-]*(?:\s+[\p{L}\d][\p{L}'’\d-]*){0,3}$/u
 function looksLikeName(s: string) {
   return (
@@ -89,24 +94,47 @@ const jump = /^(?:ЗТМ|ЗАТЕМНЕНИЕ|СКЛЕЙКА|ПЕРЕХОД|CUT 
 export function readBlocks(lines: string[]): Block[] {
   const result: Block[] = []
   let talking = false
+  let waitingForCaption = false
+  function addSpeech(text: string) {
+    const inline = /^\(([^()]+)\)\s*(.*)$/.exec(text)
+    if (!inline) {
+      result.push(para('dialogue', text))
+      return
+    }
+    result.push(para('aside', '(' + inline[1] + ')'))
+    if (inline[2]) result.push(para('dialogue', inline[2]))
+  }
   for (const [i, line] of lines.entries()) {
     const t = line.trim()
     if (!t) {
       talking = result.at(-1)?.attrs.kind === 'cue'
       continue
     }
+    if (waitingForCaption) {
+      result[result.length - 1] = para('caption', 'ТИТР: ' + t)
+      waitingForCaption = false
+      continue
+    }
     const next = lines[i + 1]?.trim()
     const cue = t.replace(/[:：]$/u, '').trim()
     const before = cue.replace(cueSuffix, '')
     const inline = /^([^:]{1,64}):\s*(.+)$/u.exec(t)
-    if (jump.test(t) || t.startsWith('>')) {
+    if (/^ТИТРЫ?\s*:\s*$/iu.test(t)) {
+      result.push(para('caption', 'ТИТР:'))
+      talking = false
+      waitingForCaption = true
+    } else if (/^КОНЕЦ ВОСПОМИНАНИЯ$/iu.test(t)) {
+      result.push(para('transition', t))
+      talking = false
+    } else if (jump.test(t) || t.startsWith('>')) {
       result.push(para('transition', t))
       talking = false
     } else if (/^(ТИТРЫ?|ВИДЕОВСТАВКА|ВСТАВКА|ЗКТ|ЗА КАДРОМ)\s*:/iu.test(t)) {
       result.push(para(/^Т/iu.test(t) ? 'caption' : /^В/iu.test(t) ? 'insert' : 'voice', t))
       talking = false
     } else if (inline && looksLikeName(inline[1].replace(cueSuffix, ''))) {
-      result.push(para('cue', inline[1]), para('dialogue', inline[2]))
+      result.push(para('cue', inline[1]))
+      addSpeech(inline[2])
       talking = false
     } else if (
       t.startsWith('@') ||
@@ -119,7 +147,8 @@ export function readBlocks(lines: string[]): Block[] {
       talking = true
     } else if (/^\(.+\)$/.test(t)) {
       result.push(para('aside', t))
-    } else result.push(para(talking ? 'dialogue' : 'action', t))
+    } else if (talking) addSpeech(t)
+    else result.push(para('action', t))
   }
   return result.length ? result : [para('action')]
 }

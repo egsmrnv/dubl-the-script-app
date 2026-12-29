@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { X, Trash2, FileText, Upload, ArrowRight } from 'lucide-react'
 import {
   cats,
-  codes,
   create,
   itemKey,
   newScene,
@@ -27,7 +26,6 @@ function Import() {
   const [error, fail] = useState('')
   const [pending, wait] = useState(false)
   const [mode, setMode] = useState<Project['mode']>('Кинофильм')
-  const [profile, setProfile] = useState<Project['profile']>('НАТ / ИНТ')
   async function read(f?: File) {
     if (!f) return
     wait(true)
@@ -55,10 +53,7 @@ function Import() {
     () => saved || (source.trim() && source.length <= 1000000 ? parse(source, 'Черновик') : null),
     [source, saved],
   )
-  const stats = useMemo(
-    () => preview && analyse({ ...preview, profile: saved?.profile ?? profile }),
-    [preview, saved, profile],
-  )
+  const stats = useMemo(() => preview && analyse(preview), [preview])
   return (
     <form
       className="fields"
@@ -70,7 +65,6 @@ function Import() {
             ...preview,
             title: title.trim() || 'Новый сценарий',
             mode: saved?.mode ?? mode,
-            profile: saved?.profile ?? profile,
           }),
         )
       }}
@@ -106,18 +100,7 @@ function Import() {
                 <option>Телепрограмма</option>
               </select>
             </label>
-            <label>
-              Заголовки
-              <select
-                aria-label="Заголовки"
-                value={profile}
-                onChange={(e) => setProfile(e.target.value as Project['profile'])}
-              >
-                {Object.keys(codes).map((k) => (
-                  <option key={k}>{k}</option>
-                ))}
-              </select>
-            </label>
+            <small className="format-hint">В документе будут ИНТ. и НАТ. без номеров сцен.</small>
           </div>
           <label>
             Или вставьте текст
@@ -150,7 +133,9 @@ function Import() {
             {!preview.scenes[0].raw && !saved && (
               <p>Заголовки не найдены. Весь текст будет помещён в одну сцену.</p>
             )}
-            {preview.intro.trim() && <p>Текст до первой сцены будет сохранён во вступлении проекта.</p>}
+            {preview.intro.trim() && (
+              <p>Вступление сохранится отдельно. Для печати заполните титульный лист.</p>
+            )}
           </div>
         )
       )}
@@ -165,7 +150,6 @@ function Config({ fresh }: { fresh: boolean }) {
   const { p, patch, switchTo, show, highlight, setHighlight, leave } = useDesk()
   const [title, rename] = useState(fresh ? '' : p.title)
   const [mode, choose] = useState(fresh ? 'Кинофильм' : p.mode)
-  const [profile, format] = useState(p.profile)
   const [intro, write] = useState(fresh ? '' : p.intro)
   const [lights, light] = useState(highlight)
   return (
@@ -173,17 +157,14 @@ function Config({ fresh }: { fresh: boolean }) {
       className="fields"
       onSubmit={(e) => {
         e.preventDefault()
-        const fields = { title: title.trim(), mode: mode as Project['mode'], profile, intro }
+        const fields = { title: title.trim(), mode: mode as Project['mode'], intro }
         if (fresh)
           leave(() => {
             switchTo({ ...create(fields.title), ...fields })
             show('Сцена')
           })
         else {
-          patch({
-            ...fields,
-            ...(profile !== p.profile ? { scenes: p.scenes.map((s) => ({ ...s, confirmed: false })) } : {}),
-          })
+          patch(fields)
           setHighlight(lights)
           show(undefined)
         }
@@ -210,32 +191,80 @@ function Config({ fresh }: { fresh: boolean }) {
           <option>Телепрограмма</option>
         </select>
       </label>
-      <label>
-        Формат заголовков
-        <select
-          aria-label="Формат заголовков"
-          value={profile}
-          onChange={(e) => format(e.target.value as Project['profile'])}
-        >
-          {Object.keys(codes).map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
-      </label>
+      <small>
+        Оформление по пособию Ольги Смирновой. Для печати и DOCX заполните титульный лист в меню проекта.
+      </small>
       {!fresh && (
         <>
           <label>
-            Вступление перед первой сценой
+            Вступление из исходника (вне печати)
             <textarea value={intro} onChange={(e) => write(e.target.value)} rows={3} />
           </label>
           <label className="check">
             <input type="checkbox" checked={lights} onChange={(e) => light(e.target.checked)} />
-            Подчёркивать ресурсы при работе в редакторе
+            Подсвечивать ресурсы в редакторе
           </label>
         </>
       )}
       <button className="solid" disabled={!title.trim()}>
         {fresh ? 'Создать проект' : 'Сохранить'}
+      </button>
+    </form>
+  )
+}
+function Cover() {
+  const { p, patch, show } = useDesk()
+  const [draft, update] = useState(p.cover)
+  const [title, rename] = useState(p.title)
+  return (
+    <form
+      className="fields"
+      onSubmit={(e) => {
+        e.preventDefault()
+        patch({ title: title.trim(), cover: draft })
+        show(undefined)
+      }}
+    >
+      <label>
+        Название сценария
+        <input required value={title} onChange={(e) => rename(e.target.value)} />
+      </label>
+      <label>
+        Автор сценария
+        <input
+          value={draft.author}
+          onChange={(e) => update({ ...draft, author: e.target.value })}
+          placeholder="Имя и фамилия"
+        />
+      </label>
+      <label>
+        Источник экранизации
+        <input
+          value={draft.basis}
+          onChange={(e) => update({ ...draft, basis: e.target.value })}
+          placeholder="Оригинальный сценарий или источник"
+        />
+      </label>
+      <label>
+        Контактная информация
+        <textarea
+          rows={3}
+          value={draft.contacts}
+          onChange={(e) => update({ ...draft, contacts: e.target.value })}
+          placeholder="Как связаться с автором или агентом"
+        />
+      </label>
+      {p.intro.trim() && (
+        <details>
+          <summary>Сверить со вступлением из исходника</summary>
+          <pre className="source-intro">{p.intro}</pre>
+        </details>
+      )}
+      <small>
+        Эти данные войдут в DOCX и PDF. На титульном листе нет номера. Текст начнётся со страницы 1.
+      </small>
+      <button className="solid" disabled={!title.trim()}>
+        Сохранить
       </button>
     </form>
   )
@@ -474,7 +503,9 @@ export function Dialogs() {
           <h2 id="dialog-title">{modal}</h2>
           <Icon label="Закрыть" icon={X} onClick={() => show(undefined)} />
         </div>
-        {modal === 'Импорт' ? (
+        {modal === 'Титульный лист' ? (
+          <Cover />
+        ) : modal === 'Импорт' ? (
           <Import />
         ) : modal === 'Настройки' || modal === 'Новый проект' ? (
           <Config fresh={modal === 'Новый проект'} />
@@ -509,6 +540,11 @@ export function Dialogs() {
           </div>
         ) : (
           <div className="fields">
+            <p>
+              Оформление по пособию Ольги Смирновой «Формат разметки сценария». Титульный лист и
+              предварительный просмотр доступны в редакторе. Номера сцен видны только в рабочих панелях и
+              ведомости.
+            </p>
             <p>
               Нажмите на заголовок листа, чтобы исправить место, время или номер. Перетащите сцену в списке
               для изменения порядка.

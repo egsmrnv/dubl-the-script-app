@@ -21,8 +21,8 @@ import {
 import 'prosemirror-view/style/prosemirror.css'
 import './style.css'
 import { demo } from './domain/demo'
-import { heading, plain, type Project } from './domain/model'
-import { rendered } from './domain/resources'
+import { plain, type Project } from './domain/model'
+import { Pages, Preview, saveWord } from './ui/Pages'
 import { screenplay, csv, rundown } from './domain/export'
 import { openProject, download, backup } from './io'
 import { useWorkspace, Context, useDesk, type View } from './ui/state'
@@ -59,6 +59,10 @@ function Header() {
         <button onClick={() => show('Новый проект')}>
           <Plus />
           Новый проект
+        </button>
+        <button onClick={() => show('Титульный лист')}>
+          <FileText />
+          Титульный лист
         </button>
         <button onClick={() => show('Настройки')}>
           <Settings />
@@ -113,6 +117,14 @@ function Header() {
             </>
           }
         >
+          <button onClick={() => show('Предпросмотр')}>
+            <FileText />
+            Предпросмотр
+          </button>
+          <button onClick={() => saveWord(p)}>
+            <Download />
+            Сценарий DOCX
+          </button>
           <button onClick={() => download(p.title + '.txt', screenplay(p))}>
             <FileText />
             Сценарий TXT
@@ -138,37 +150,6 @@ function Header() {
         </Menu>
       </div>
     </header>
-  )
-}
-function Print() {
-  const { p } = useDesk()
-  return (
-    <div className="print">
-      <div>{p.intro}</div>
-      {p.scenes.map((s) => (
-        <section key={s.id}>
-          <h4>{heading(s, p)}</h4>
-          {s.blocks.map((b, i) => (
-            <p key={i} data-kind={b.attrs.kind}>
-              {b.attrs.kind === 'cue'
-                ? rendered(b, p)
-                : b.content?.map((t, j) => (
-                    <span
-                      key={j}
-                      style={{
-                        fontWeight: t.marks?.some((m) => m.type === 'strong') ? 'bold' : 'normal',
-                        fontStyle: t.marks?.some((m) => m.type === 'em') ? 'italic' : 'normal',
-                        textDecoration: t.marks?.some((m) => m.type === 'underline') ? 'underline' : 'none',
-                      }}
-                    >
-                      {t.text}
-                    </span>
-                  ))}
-            </p>
-          ))}
-        </section>
-      ))}
-    </div>
   )
 }
 function App({
@@ -241,14 +222,18 @@ function App({
           <i />
           Слов: {words}
         </footer>
-        {modal && <Dialogs key={modal} />}
+        {modal === 'Предпросмотр' ? <Preview /> : modal && <Dialogs key={modal} />}
         {toast && (
           <div className="toast" role="status">
             {toast}
           </div>
         )}
       </div>
-      {printing && <Print />}
+      {printing && (
+        <div className="print">
+          <Pages project={p} />
+        </div>
+      )}
     </Context.Provider>
   )
 }

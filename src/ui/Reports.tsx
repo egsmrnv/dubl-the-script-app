@@ -1,3 +1,4 @@
+import { layoutWarnings } from '../domain/layout'
 import { useState } from 'react'
 import { CheckCircle2, Download, RotateCcw } from 'lucide-react'
 import { useDesk } from './state'
@@ -69,6 +70,7 @@ export function Resources() {
 }
 export function Review() {
   const { data, p, patch, edit, show, go } = useDesk()
+  const warnings = layoutWarnings(p)
   function resolve(pair: Decision, chosen = '') {
     patch({ decisions: [...p.decisions, { ...pair, chosen }] })
   }
@@ -79,13 +81,24 @@ export function Review() {
         Проверьте заголовки и совпадения имён. Выбранное имя попадёт в ведомость и в подписи реплик при
         экспорте. Текст в редакторе останется прежним.
       </p>
-      {!data.issues.length && (
+      {warnings.map((w) => (
+        <section key={w} className="issue">
+          <p>{w}</p>
+          <button
+            className="link"
+            onClick={() => show(w.includes('титульном') ? 'Титульный лист' : 'Предпросмотр')}
+          >
+            {w.includes('титульном') ? 'Титульный лист' : 'Предпросмотр'}
+          </button>
+        </section>
+      ))}
+      {!data.issues.length && !warnings.length && (
         <div className="ok">
           <CheckCircle2 />
           Открытых вопросов нет
         </div>
       )}
-      {data.issues.map(({ scene: s, title, detail, pair, normalize }) => (
+      {data.issues.map(({ scene: s, title, detail, pair, normalize, body }) => (
         <section className="issue" key={s.id + detail}>
           <button className="link" onClick={() => go(s)}>
             Сцена {s.number} · {s.location || 'Без места'}
@@ -93,7 +106,11 @@ export function Review() {
           <h3>{title}</h3>
           <p>{detail}</p>
           <div className="actions">
-            {pair ? (
+            {body ? (
+              <button className="outline-btn" onClick={() => go(s)}>
+                Открыть текст
+              </button>
+            ) : pair ? (
               <>
                 <button className="solid" onClick={() => resolve(pair, pair.b)}>
                   Объединить как «{pair.b}»

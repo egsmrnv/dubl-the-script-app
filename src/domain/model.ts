@@ -19,11 +19,7 @@ export const places = {
   unknown: 'Не указано',
 } as const
 export type Place = keyof typeof places
-export const codes = {
-  'НАТ / ИНТ': { ext: 'НАТ', int: 'ИНТ', both: 'ИНТ/НАТ', studio: 'ПАВ', unknown: '' },
-  'NT / INT': { ext: 'NT', int: 'INT', both: 'INT/NT', studio: 'ПАВ', unknown: '' },
-  'EXT / INT': { ext: 'EXT', int: 'INT', both: 'INT/EXT', studio: 'ПАВ', unknown: '' },
-} as const
+export const emptyCover = { author: '', basis: '', contacts: '' }
 export const cats = [
   'Персонажи',
   'Реквизит',
@@ -73,7 +69,9 @@ export const schema = z
     format: z.literal('dubl/1'),
     title: z.string().trim().min(1),
     id: z.string(),
-    profile: z.enum(['НАТ / ИНТ', 'NT / INT', 'EXT / INT']),
+    cover: z
+      .object({ author: z.string(), basis: z.string(), contacts: z.string() })
+      .default({ ...emptyCover }),
     mode: z.enum(['Кинофильм', 'Телепрограмма']),
     source: z.string(),
     intro: z.string(),
@@ -115,7 +113,7 @@ export const create = (title: string): Project => ({
   title,
   source: '',
   intro: '',
-  profile: 'НАТ / ИНТ',
+  cover: { ...emptyCover },
   mode: 'Кинофильм',
   scenes: [newScene('1')],
   decisions: [],
@@ -124,12 +122,9 @@ export const key = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()
 export const titleCase = (s: string) => (s === s.toUpperCase() ? s.slice(0, 1) + s.slice(1).toLowerCase() : s)
 export const formal = (s: string) => s.trim().split(/\s+/).map(titleCase).join(' ')
 export const itemKey = (i: Item) => i.cat + '|' + key(i.name)
-export const code = (s: Scene, p: Project) => codes[p.profile][s.place]
-export function heading(s: Scene, p: Project) {
-  return [s.number && s.number + '.', code(s, p) && code(s, p) + '.', s.location, s.time && '— ' + s.time]
-    .filter(Boolean)
-    .join(' ')
-    .toUpperCase()
+export const code = (s: Scene) => ({ int: 'ИНТ', ext: 'НАТ', studio: 'ИНТ', both: '', unknown: '' })[s.place]
+export function heading(s: Scene) {
+  return [code(s) && code(s) + '.', s.location.trim(), s.time.trim()].filter(Boolean).join(' ').toUpperCase()
 }
 export const numberFor = (p: Project) =>
   String(Math.max(0, ...p.scenes.map((s) => Number(s.number.match(/^\d{1,8}/)?.[0] || 0))) + 1)

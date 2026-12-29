@@ -115,7 +115,7 @@ export function Outline() {
             <div>
               <strong>{s.location || 'Без места'}</strong>
               <small>
-                {code(s, p) || '—'}. <b>•</b> {s.time || 'Время не указано'}
+                {code(s) || '—'}. <b>•</b> {s.time || 'Время не указано'}
               </small>
             </div>
             {data.issues.some((i) => i.scene.id === s.id) && (

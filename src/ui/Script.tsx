@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Schema, Fragment, Slice } from 'prosemirror-model'
 import { EditorState, type Command } from 'prosemirror-state'
 import { EditorView, Decoration, DecorationSet } from 'prosemirror-view'
-import { baseKeymap, splitBlockAs, toggleMark } from 'prosemirror-commands'
+import { baseKeymap, splitBlockAs } from 'prosemirror-commands'
 import { keymap } from 'prosemirror-keymap'
 import { history, undo, redo } from 'prosemirror-history'
 import {
@@ -13,9 +13,8 @@ import {
   ChevronDown,
   Maximize,
   Minimize,
-  Bold,
-  Italic,
-  Underline,
+  BookOpen,
+  FileText,
 } from 'lucide-react'
 import {
   heading,
@@ -43,11 +42,6 @@ const schema = new Schema({
     },
     text: { inline: true },
   },
-  marks: {
-    strong: { toDOM: () => ['strong', 0] },
-    em: { toDOM: () => ['em', 0] },
-    underline: { toDOM: () => ['u', 0] },
-  },
 })
 const typeKeys = Object.keys(kinds) as Kind[]
 const setKind =
@@ -71,18 +65,15 @@ const split = splitBlockAs((node, end) => {
     attrs: { kind: !end ? current : current === 'cue' || current === 'aside' ? 'dialogue' : 'action' },
   }
 })
-const bold = toggleMark(schema.marks.strong)
-const italic = toggleMark(schema.marks.em)
-const underline = toggleMark(schema.marks.underline)
 const plugins = () => [
   history(),
   keymap({
     'Mod-z': undo,
     'Mod-y': redo,
     'Mod-Shift-z': redo,
-    'Mod-b': bold,
-    'Mod-i': italic,
-    'Mod-u': underline,
+    'Mod-b': () => true,
+    'Mod-i': () => true,
+    'Mod-u': () => true,
     Tab: cycle(1),
     'Shift-Tab': cycle(-1),
     Enter: split,
@@ -116,7 +107,10 @@ export function Script() {
   const [cursor, track] = useState<EditorState>()
   useLayoutEffect(() => {
     const state = EditorState.create({
-      doc: schema.nodeFromJSON({ type: 'doc', content: scene.blocks }),
+      doc: schema.nodeFromJSON({
+        type: 'doc',
+        content: scene.blocks.map((b) => para(b.attrs.kind, plain(b))),
+      }),
       plugins: plugins(),
     })
     const editor = new EditorView(host.current!, {
@@ -155,7 +149,7 @@ export function Script() {
       editor.destroy()
       view.current = null
     }
-  }, [scene.id])
+  }, [p.id, scene.id])
   useLayoutEffect(() => {
     view.current?.setProps({ decorations: decor(scene.hidden, highlight) })
   }, [highlight, scene.hidden])
@@ -177,14 +171,6 @@ export function Script() {
     patch({ scenes: p.scenes.toSpliced(index, 1, first, next) })
     go(next)
     show('Сцена')
-  }
-  function active(name: string) {
-    if (!cursor) return false
-    const { from, to, $from, empty } = cursor.selection
-    const mark = schema.marks[name]
-    return empty
-      ? !!mark.isInSet(cursor.storedMarks || $from.marks())
-      : cursor.doc.rangeHasMark(from, to, mark)
   }
   const kind = (cursor?.selection.$from.parent.attrs.kind as Kind) || 'action'
   return (
@@ -214,14 +200,8 @@ export function Script() {
           </select>
         </label>
         <i />
-        <Icon icon={Bold} label="Полужирный" aria-pressed={active('strong')} onClick={() => run(bold)} />
-        <Icon icon={Italic} label="Курсив" aria-pressed={active('em')} onClick={() => run(italic)} />
-        <Icon
-          icon={Underline}
-          label="Подчёркнутый"
-          aria-pressed={active('underline')}
-          onClick={() => run(underline)}
-        />
+        <Icon icon={FileText} label="Титульный лист" onClick={() => show('Титульный лист')} />
+        <Icon icon={BookOpen} label="Предпросмотр" onClick={() => show('Предпросмотр')} />
         <label className="pick percent">
           {zoom}% <ChevronDown />
           <select aria-label="Масштаб" value={zoom} onChange={(e) => scale(+e.target.value)}>
@@ -248,7 +228,7 @@ export function Script() {
       <div className="desk">
         <article className="paper" style={{ '--zoom': zoom / 100 } as CSSProperties}>
           <button className="slug" title="Изменить заголовок" onClick={() => show('Сцена')}>
-            {heading(scene, p)}
+            {heading(scene)}
             {!scene.location && ' УКАЖИТЕ МЕСТО'}
           </button>
           <div

@@ -167,7 +167,24 @@ export function breakdown(s: Scene, p: Project, names = nameIndex(p)) {
     add(i.cat === 'Персонажи' ? { ...i, name: canonical(i.name, p.decisions) } : i, 'Добавлено вручную', true)
   return [...items.values()]
 }
-export type Issue = { scene: Scene; detail: string; title: string; pair?: Decision; normalize?: boolean }
+function matchesHeading(s: Scene) {
+  // A scene number belongs to the breakdown, not to the literary heading.
+  const raw = s.raw.trim().replace(/^№?\s*\d+(?:[-.]\d+)*[\p{L}]?[.):\s–—-]+/u, '')
+  const cleaned = raw.replace(/^(НАТ|ИНТ)\.\s*[-–—]\s*/u, '$1. ').replace(/\s+/g, ' ')
+  const time = s.time.trim().toUpperCase()
+  const slug = heading(s)
+  if (cleaned === slug) return true
+  if (!time || !cleaned.endsWith(' ' + time)) return false
+  return cleaned.slice(0, -time.length).replace(/ [-–—] $/u, ' ') + time === slug
+}
+export type Issue = {
+  body?: boolean
+  scene: Scene
+  detail: string
+  title: string
+  pair?: Decision
+  normalize?: boolean
+}
 export function analyse(p: Project) {
   const names = nameIndex(p)
   const issues: Issue[] = []
@@ -175,27 +192,84 @@ export function analyse(p: Project) {
   const records = new Map<string, { cat: Category | 'Локации'; name: string; scenes: Scene[] }>()
   const first = new Map<string, string>()
   const numbers = new Set<string>()
+  const introductions = new Set<string>()
+  const checked = new Set<string>()
   for (const scene of p.scenes) {
     const items = breakdown(scene, p, names)
     byScene.set(scene.id, items)
     const missing = [
       !scene.number && 'номер',
-      scene.place === 'unknown' && 'тип площадки',
+      (scene.place === 'unknown' || scene.place === 'both') && 'один тип площадки (ИНТ. или НАТ.)',
       !scene.location && 'место',
       !scene.time && 'время',
     ].filter(Boolean)
     if (missing.length)
       issues.push({ scene, title: 'Неполный заголовок', detail: 'Укажите ' + missing.join(', ') + '.' })
-    else if (scene.raw && !scene.confirmed && key(scene.raw) !== key(heading(scene, p)))
+    else if (/\d{1,2}[:.]\d{2}/.test(scene.time) || /\d{1,2}:\d{2}/.test(scene.location)) {
+      issues.push({
+        scene,
+        title: 'Точное время в заголовке',
+        detail: 'Укажите время суток, а часы и минуты перенесите в титр.',
+      })
+    } else if (/^(?:позже|непрерывно|продолжение|\d{4})$/iu.test(scene.time.trim())) {
+      issues.push({
+        scene,
+        title: 'Уточните время суток',
+        detail: 'Укажите, когда происходит действие. Например, УТРО, ДЕНЬ, ВЕЧЕР или НОЧЬ.',
+      })
+    } else if (scene.raw && !scene.confirmed && !matchesHeading(scene))
       issues.push({
         scene,
         title: 'Формат заголовка',
-        detail: scene.raw + ' → ' + heading(scene, p),
+        detail: scene.raw + ' → ' + heading(scene),
         normalize: true,
       })
     if (scene.number && numbers.has(key(scene.number)))
       issues.push({ scene, title: 'Повтор номера', detail: 'Номер ' + scene.number + ' уже занят.' })
     numbers.add(key(scene.number))
+    const blocks = scene.blocks.filter((b) => plain(b).trim())
+    function problem(title: string, detail: string) {
+      issues.push({ scene, title, detail, body: true })
+    }
+    if (blocks[0]?.attrs.kind !== 'action')
+      problem('Нет описания действия', 'Начните сцену с описания действия после заголовка.')
+    for (const [i, b] of blocks.entries()) {
+      const { kind } = b.attrs
+      const next = blocks[i + 1]?.attrs.kind
+      const prev = blocks[i - 1]?.attrs.kind
+      const n = 'Абзац ' + (i + 1) + '. '
+      if (kind === 'action') {
+        for (const m of plain(b).matchAll(/(?<![\p{L}\d])\p{Lu}{2,}(?:[ -]\p{Lu}{2,}){0,3}(?![\p{L}\d])/gu)) {
+          const words = m[0].split(' ')
+          for (let a = 0; a < words.length; a++)
+            for (let end = a + 1; end <= words.length; end++)
+              introductions.add(key(canonical(formal(words.slice(a, end).join(' ')), p.decisions)))
+        }
+      }
+      if (kind === 'cue') {
+        const who = canonical(speaker(plain(b)), p.decisions)
+        if (who && !checked.has(key(who)) && !introductions.has(key(who)))
+          problem(
+            'Проверьте первое появление',
+            n +
+              'До первой реплики не найдено имя «' +
+              who.toUpperCase() +
+              '» прописными в описании действия.',
+          )
+        checked.add(key(who))
+        if (next !== 'aside' && next !== 'dialogue')
+          problem('После имени нет реплики', n + 'Добавьте реплику или ремарку с репликой.')
+      }
+      if (kind === 'aside' && (next !== 'dialogue' || !['cue', 'dialogue'].includes(prev)))
+        problem(
+          'Ремарка вне речи',
+          n + 'Поставьте ремарку между именем и репликой или между частями реплики.',
+        )
+      if (kind === 'dialogue' && !['cue', 'aside', 'dialogue'].includes(prev))
+        problem('Реплика без имени', n + 'Укажите говорящего перед репликой.')
+      if (kind === 'caption' && /^ТИТРЫ?\s*:\s*$/iu.test(plain(b)))
+        problem('Пустой титр', n + 'Добавьте надпись.')
+    }
     if (scene.location) {
       const id = 'location|' + key(scene.location)
       if (!records.has(id)) records.set(id, { cat: 'Локации', name: scene.location, scenes: [] })

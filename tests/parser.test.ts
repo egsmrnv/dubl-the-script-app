@@ -9,9 +9,9 @@ import { screenplay, csv } from '../src/domain/export.ts'
 for (const tag of ['НАТ', 'нат.', 'НАТУРА', 'НТ', 'NT', 'nt.', 'EXT.', 'ЭКСТ.']) {
   test('Натура ' + tag, () => {
     const p = parse('12А. ' + tag + ' САНКТ-ПЕТЕРБУРГ – УТРО\r\nВид на канал.', 'Фильм')
-    assert.equal(heading(p.scenes[0], p), '12А. НАТ. САНКТ-ПЕТЕРБУРГ — УТРО')
-    p.profile = 'NT / INT'
-    assert.match(screenplay(p), /12А\. NT\./)
+    assert.equal(heading(p.scenes[0]), 'НАТ. САНКТ-ПЕТЕРБУРГ УТРО')
+    assert.equal(p.scenes[0].number, '12А')
+    assert.match(screenplay(p), /^НАТ\. САНКТ-ПЕТЕРБУРГ УТРО/)
   })
 }
 test('Разделители, номера, смешанный план, локация с дефисом', () => {
@@ -32,7 +32,7 @@ test('Имена и решение о слиянии, без автоматич�
   assert.equal(analyse(p).records.filter((r) => r.cat === 'Персонажи').length, 2)
   p.decisions = [{ ...pair, chosen: pair.a }]
   assert.equal(analyse(p).records.find((r) => r.cat === 'Персонажи')!.scenes.length, 2)
-  assert.match(screenplay(p), /ЕГОР СМИРНОВ \(ЗК\)/)
+  assert.match(screenplay(p), /ЕГОР СМИРНОВ\n\(за кадром\)\nДо связи\./)
   assert.equal(p.source, src)
   assert.equal(plain(p.scenes[1].blocks[0]), 'Смирнов Егор (ЗК)')
 })

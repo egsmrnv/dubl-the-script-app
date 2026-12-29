@@ -68,7 +68,7 @@ export async function loadFile(file: File) {
     return new TextDecoder('windows-1251').decode(buffer)
   }
 }
-export function download(name: string, body: string, mime = 'text/plain') {
+export function download(name: string, body: string | Blob, mime = 'text/plain') {
   const a = document.createElement('a')
   a.download = name.replace(/[\\/:*?"<>|]/g, '_')
   a.href = URL.createObjectURL(new Blob([body], { type: mime + ';charset=utf-8' }))

@@ -5,6 +5,8 @@ import { backup, openProject, save, selectProject } from '../io'
 
 export type View = 'Сценарий' | 'Ресурсы' | 'Проверка'
 export type Modal =
+  | 'Титульный лист'
+  | 'Предпросмотр'
   | 'Импорт'
   | 'Новый проект'
   | 'Настройки'
@@ -28,7 +30,7 @@ export function useWorkspace(
   const [focused, focus] = useState(false)
   const [mark, setMark] = useState<Item>()
   const [zoom, scale] = useState(100)
-  const [highlight, setHighlight] = useState(true)
+  const [highlight, setHighlight] = useState(false)
   const [error, fail] = useState(failure ? 'Локальное хранилище недоступно' : '')
   const [stored, ack] = useState(start.version ? { p, selected } : null)
   const busy = !error && (stored?.p !== p || stored.selected !== selected)
