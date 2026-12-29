@@ -166,7 +166,7 @@ export function Script() {
     v.focus()
   }
   function splitScene() {
-    const at = view.current?.state.selection.$from.index() ?? 0
+    const at = view.current?.state.selection.$from.index(0) ?? 0
     if (!at || !scene.blocks[at]) return
     const detected = readHeading(plain(scene.blocks[at]))
     const number = detected?.number || numberFor(p)
@@ -208,7 +208,7 @@ export function Script() {
                 {kinds[k]}
               </option>
             ))}
-            <option value="split" disabled={!cursor?.selection.$from.index()}>
+            <option value="split" disabled={!cursor?.selection.$from.index(0)}>
               Начать сцену с этого абзаца
             </option>
           </select>
