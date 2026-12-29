@@ -2,7 +2,8 @@ import {useEffect,useMemo,useRef,useState} from 'react'
 import {X,Trash2,FileText,Upload,ArrowRight} from 'lucide-react'
 import {cats,codes,create,itemKey,newScene,numberFor,places,type Category,type Project,type Place} from '../domain/model'
 import {parse} from '../domain/parser'
-import {analyse} from '../domain/resources'
+import {clock} from '../domain/export'
+import {analyse,canonical} from '../domain/resources'
 import {download,library,loadFile,remove} from '../io'
 import {Icon} from './Controls'
 import {useDesk} from './state'
@@ -80,16 +81,18 @@ function Config({fresh}:{fresh:boolean}){
 function EditScene({fresh}:{fresh:boolean}){
   const {p,scene,show,go,patch,change,index}=useDesk()
   const [draft,set]=useState(()=>fresh?newScene(numberFor(p)):scene)
+  const [length,enterLength]=useState(draft.duration?clock(draft.duration):'')
   const {number,location,time,place}=draft
   return <form className="fields" onSubmit={e=>{
     e.preventDefault()
-    const values={number:number.trim(),location:location.trim(),time:time.trim(),place,confirmed:true}
+    const parts=length.split(':').map(Number)
+    const values={duration:length?parts[0]*60+parts[1]:0,number:number.trim(),location:location.trim(),time:time.trim(),place,confirmed:true}
     if(fresh){
       const s={...draft,...values}
       patch({scenes:p.scenes.toSpliced(index+1,0,s)});go(s)
     }else{change(values);show(undefined)}
   }}>
-    {draft.raw&&<small>Строка {draft.line} исходника<br/>{draft.raw}</small>}
+    {draft.raw&&<small>{draft.line?'Строка '+draft.line+' исходника':'Заголовок из абзаца'}<br/>{draft.raw}</small>}
     <div className="pair">
       <label>Номер<input required value={number} onChange={e=>set({...draft,number:e.target.value})}/></label>
       <label>Тип площадки<select aria-label="Тип площадки" value={place} onChange={e=>set({...draft,place:e.target.value as Place})}>{Object.entries(places).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
@@ -97,12 +100,13 @@ function EditScene({fresh}:{fresh:boolean}){
     <label>Место действия<input autoFocus value={location} placeholder="Название локации" onChange={e=>set({...draft,location:e.target.value})}/></label>
     <label>Время действия<input value={time} list="times" placeholder="День, ночь или свой вариант" onChange={e=>set({...draft,time:e.target.value})}/></label>
     <datalist id="times">{['Утро','День','Вечер','Ночь','Рассвет','Закат'].map(t=><option key={t}>{t}</option>)}</datalist>
+    {p.mode==='Телепрограмма'&&<label>Длительность блока (минуты и секунды)<input placeholder="02:30" pattern="[0-9]{1,4}:[0-5][0-9]" title="Например, 02:30" value={length} onChange={e=>enterLength(e.target.value)}/></label>}
     <small>{fresh?'Новая сцена будет вставлена после текущей. ':''}При перестановке сцен их номера сохраняются.</small>
     <button className="solid" disabled={!number.trim()}>{fresh?'Добавить сцену':'Сохранить'}</button>
   </form>
 }
 function EditItem({fresh}:{fresh:boolean}){
-  const {scene,items,show,mark,change}=useDesk()
+  const {p,scene,items,show,mark,change}=useDesk()
   const source=!fresh&&mark?items.find(i=>itemKey(i)===itemKey(mark)):undefined
   const [name,rename]=useState(source?.name||'')
   const [cat,choose]=useState<Category>(source?.cat||'Реквизит')
@@ -110,7 +114,10 @@ function EditItem({fresh}:{fresh:boolean}){
     const item={name:name.trim(),cat}
     const hidden=new Set(scene.hidden)
     if(source&&!source.manual)hidden.add(itemKey(source))
-    const manual=scene.manual.filter(i=>(!source||itemKey(i)!==itemKey(source))&&(drop||itemKey(i)!==itemKey(item)))
+    const manual=scene.manual.filter(i=>{
+      const effective=i.cat==='Персонажи'?{...i,name:canonical(i.name,p.decisions)}:i
+      return (!source||itemKey(effective)!==itemKey(source))&&(drop||itemKey(i)!==itemKey(item))
+    })
     if(!drop){manual.push(item)}
     change({manual,hidden:[...hidden]});show(undefined)
   }
@@ -131,7 +138,7 @@ function Projects(){
     <small>Проекты хранятся на этом устройстве в текущем браузере. Сохраните копию JSON перед очисткой данных сайта.</small>
     {!list&&(error?'Нет доступа к проектам.':'Загрузка…')}
     {list?.map(i=><div className="row" key={i.id}>
-      <button onClick={()=>i.id===p.id?show(undefined):leave(()=>open(i.id))}><FileText/>{i.title}{i.id===p.id?' · открыт':<ArrowRight/>}</button>
+      <button onClick={()=>i.id===p.id?show(undefined):leave(()=>open(i.id))}><FileText/>{i.title} · {i.scenes.length} сц.{i.id===p.id?' · открыт':<ArrowRight/>}</button>
       {i.id!==p.id&&<Icon label={'Удалить '+i.title} icon={Trash2} className="danger" onClick={async()=>{
         if(confirm('Удалить проект «'+i.title+'» из этого браузера без возможности восстановления?')){
           try{await remove(i.id);fill(await library())}catch{alert('Не удалось удалить проект.')}
@@ -163,6 +170,7 @@ export function Dialogs(){
         <div className="fields">
           <p>Нажмите на заголовок листа, чтобы исправить место, время или номер. Перетащите сцену в списке для изменения порядка.</p>
           <p><b>Tab</b> переключает тип абзаца. <b>Shift + Tab</b> возвращает предыдущий тип. После имени и ремарки <b>Enter</b> начнёт реплику. Кнопки отмены и повтора действуют на текущий текст до выхода из сцены.</p>
+          <p>Для пропущенной границы поставьте курсор в нужный абзац и выберите «Начать сцену с этого абзаца» в списке типов. Ручные назначения и заметки останутся у первой сцены.</p>
           <p>Нажмите на ресурс в разборе для проверки источника. Вкладка «Проверка» поможет согласовать варианты имён. Для резервной копии используйте «Экспорт» → «Проект JSON».</p>
         </div>}
     </div>

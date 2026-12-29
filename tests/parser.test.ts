@@ -65,3 +65,22 @@ test('Сериализация, номера, защита CSV',()=>{
   assert.ok(csv(analyse(p)).includes("'=1+\"\"2\"\""))
 })
 
+
+test('Перестановка ФИО в тексте действия требует решения',()=>{
+  const p=parse('НАТ. МОСТ — ДЕНЬ\nЕгор Смирнов садится в такси.\n\nИНТ. КАФЕ — ДЕНЬ\nВходит Смирнов Егор.','Варианты')
+  assert.equal(analyse(p).issues.filter(i=>i.pair).length,1)
+  const other=parse('НАТ. МОСТ — ДЕНЬ\nЮрий Смирнов: Слышишь?\nЕгор Смирнов: Нет.','Разные')
+  assert.equal(analyse(other).issues.filter(i=>i.pair).length,0)
+})
+test('Пустой абзац после имени и двоеточие',()=>{
+  assert.deepEqual(readBlocks(['АННА','','Стой!','','ЕГОР СМИРНОВ:','Жди.']).map(b=>b.attrs.kind),['cue','dialogue','cue','dialogue'])
+})
+test('Отсутствие длительности останавливает расчёт точек выхода',async()=>{
+  const {rundown}=await import('../src/domain/export.ts')
+  const p=demo()
+  p.scenes[0].duration=65
+  const rows=rundown(p).split('\r\n')
+  assert.ok(rows[1].startsWith('"1";"00:00";"01:05"'))
+  assert.ok(rows[2].startsWith('"2";"01:05";""'))
+  assert.ok(rows[3].startsWith('"3";"";""'))
+})

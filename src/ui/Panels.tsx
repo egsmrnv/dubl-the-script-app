@@ -1,12 +1,15 @@
-import {useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {Search,Plus,Settings,TriangleAlert,Ellipsis,ArrowDown,ArrowUp,MapPin,Sun,Moon,Trees,Building,ChevronDown,Box,Users,Bus,Shirt,Drama,Dog,Flame,Radio,Video,Layers,UserRound,Trash2,Pencil,X,RotateCcw} from 'lucide-react'
 import {cats,code,places,plain,key,type Category,type Item} from '../domain/model'
+import {clock} from '../domain/export'
 import {Icon,Menu} from './Controls'
 import {useDesk} from './state'
 
 export const symbols={'Персонажи':Users,'Реквизит':Box,'Транспорт':Bus,'Костюмы':Shirt,'Грим':Drama,'Животные':Dog,'Массовка':UserRound,'Спецэффекты':Flame,'Звук':Radio,'Техника':Video,'Другое':Layers,'Локации':MapPin}
 export function Outline(){
   const {p,scene,show,data,drawer,side,go,move,query,search}=useDesk()
+  const active=useRef<HTMLButtonElement>(null)
+  useEffect(()=>{active.current?.scrollIntoView({block:'nearest'})},[scene.id,drawer])
   const [finding,find]=useState(!!query)
   const subset=p.scenes.filter(s=>!query||[s.number,s.location,s.time,s.synopsis,...s.blocks.map(plain)].some(t=>key(t).includes(key(query))))
   return <aside className={'outline '+(drawer==='left'?'reveal':'')}>
@@ -19,7 +22,7 @@ export function Outline(){
       {drawer&&<Icon label="Скрыть сцены" icon={X} onClick={()=>side(undefined)}/>}
     </div>
     <div className="scene-list">
-      {subset.map(s=><button className="scene-row" key={s.id} aria-current={s.id===scene.id} draggable
+      {subset.map(s=><button className="scene-row" ref={s.id===scene.id?active:null} key={s.id} aria-current={s.id===scene.id} draggable
         onDragStart={e=>e.dataTransfer.setData('application/x-dubl',s.id)}
         onDragOver={e=>e.preventDefault()}
         onDrop={e=>{e.preventDefault();move(p.scenes.findIndex(x=>x.id===e.dataTransfer.getData('application/x-dubl')),p.scenes.indexOf(s))}}
@@ -67,6 +70,7 @@ export function Inspector(){
       </div>:<>
         <button className="location" onClick={()=>show('Сцена')}><MapPin/>{s.location||'Добавить место'}</button>
         <button className="facts" onClick={()=>show('Сцена')}>{/ночь|вечер/iu.test(s.time)?<Moon/>:<Sun/>}{s.time||'Время'}<i/>{s.place==='ext'?<Trees/>:<Building/>}{places[s.place]}</button>
+        {p.mode==='Телепрограмма'&&<button className="link" onClick={()=>show('Сцена')}>{s.duration?'Блок · '+clock(s.duration):'Задать длительность блока'}</button>}
         {cats.map(cat=>items.some(i=>i.cat===cat)&&<Group key={cat} cat={cat} items={items.filter(i=>i.cat===cat)}/>)}
         <div className="extra">
           <button onClick={()=>show('Добавить ресурс')}><Plus/>Добавить ресурс</button>

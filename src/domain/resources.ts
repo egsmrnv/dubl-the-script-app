@@ -41,7 +41,25 @@ function cachedHits(b:Block,text:string){
   if(!hits){hits=scan(text);hitsByParagraph.set(b,hits)}
   return hits
 }
-export function breakdown(s:Scene,p:Project){
+// A mixed-case pair is a candidate only with corroboration from a cue or the reverse order.
+function nameIndex(p:Project){
+  const cues=new Set<string>()
+  const pairs=new Set<string>()
+  for(const s of p.scenes)for(const b of s.blocks){
+    if(b.attrs.kind==='cue')cues.add(key(speaker(plain(b))))
+    if(b.attrs.kind==='action')for(const n of mixedPairs(b))pairs.add(key(n))
+  }
+  return {cues,pairs}
+}
+const pairCache=new WeakMap<Block,string[]>()
+function mixedPairs(b:Block){
+  const stored=pairCache.get(b)
+  if(stored)return stored
+  const found=Array.from(plain(b).matchAll(/(?<!\p{L})(?=(\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?\s+\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?)(?!\p{L}))/gu),m=>m[1])
+  pairCache.set(b,found)
+  return found
+}
+export function breakdown(s:Scene,p:Project,names=nameIndex(p)){
   const items=new Map<string,Found>()
   const add=(i:Item,evidence:string,manual=false)=>{
     const id=itemKey(i)
@@ -52,24 +70,30 @@ export function breakdown(s:Scene,p:Project){
     if(b.attrs.kind==='cue'&&speaker(text))add({cat:'Персонажи',name:canonical(speaker(text),p.decisions)},text)
     if(b.attrs.kind==='action'||b.attrs.kind==='insert'){
       for(const h of cachedHits(b,text))add({cat:h.cat,name:h.name},text)
+      for(const n of mixedPairs(b)){
+        const reverse=key(n).split(' ').reverse().join(' ')
+        if(names.cues.has(key(n))||names.cues.has(reverse)||names.pairs.has(reverse))
+          add({cat:'Персонажи',name:canonical(formal(n),p.decisions)},text)
+      }
       for(const m of text.matchAll(/(?<![\p{L}\d])\p{Lu}{2,}(?:[ -]\p{Lu}{2,}){0,2}(?![\p{L}\d])/gu)){
         if(scan(m[0]).length||/^(НАТ|ИНТ|ЗТМ|КОНЕЦ|ТИТРЫ?|СТОП|СЦЕНА|ПАУЗА|КРУПНО|ЗКТ|ПЛАН|ТВ|США|СМС|НА|ИЗ|ОН|ОНА|МЫ|ВСЕ|EXT|INT|CUT TO)$/.test(m[0]))continue
         add({cat:'Персонажи',name:canonical(formal(m[0]),p.decisions)},text)
       }
     }
   }
-  for(const i of s.manual)add(i,'Добавлено вручную',true)
+  for(const i of s.manual)add(i.cat==='Персонажи'?{...i,name:canonical(i.name,p.decisions)}:i,'Добавлено вручную',true)
   return [...items.values()]
 }
 export type Issue={scene:Scene,detail:string,title:string,pair?:Decision,normalize?:boolean}
 export function analyse(p:Project){
+  const names=nameIndex(p)
   const issues:Issue[]=[]
   const byScene=new Map<string,Found[]>()
   const records=new Map<string,{cat:Category|'Локации', name:string, scenes:Scene[]}>()
   const first=new Map<string,string>()
   const numbers=new Set<string>()
   for(const scene of p.scenes){
-    const items=breakdown(scene,p)
+    const items=breakdown(scene,p,names)
     byScene.set(scene.id,items)
     const missing=[!scene.number&&'номер',scene.place==='unknown'&&'тип площадки',!scene.location&&'место',!scene.time&&'время'].filter(Boolean)
     if(missing.length)issues.push({scene,title:'Неполный заголовок',detail:'Укажите '+missing.join(', ')+'.'})

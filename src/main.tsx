@@ -7,7 +7,7 @@ import './style.css'
 import {demo} from './domain/demo'
 import {heading,plain,type Project} from './domain/model'
 import {rendered} from './domain/resources'
-import {screenplay,csv} from './domain/export'
+import {screenplay,csv,rundown} from './domain/export'
 import {openProject,download,backup} from './io'
 import {useWorkspace,Context,useDesk,type View} from './ui/state'
 import {Menu} from './ui/Controls'
@@ -38,6 +38,7 @@ function Header(){
         <button onClick={()=>download(p.title+'.txt',screenplay(p))}><FileText/>Сценарий TXT</button>
         <button onClick={()=>window.print()}><Printer/>Печать / PDF</button>
         <button onClick={()=>download(p.title+'.csv',csv(data),'text/csv')}><FileSpreadsheet/>Ведомость CSV</button>
+        {p.mode==='Телепрограмма'&&<button onClick={()=>download(p.title+' — план.csv',rundown(p),'text/csv')}><FileSpreadsheet/>План выпуска CSV</button>}
         <button onClick={()=>backup(p)}><FileJson/>Проект JSON</button>
       </Menu>
     </div>
@@ -77,7 +78,7 @@ function App({start,failure=false}:{start:{project:Project,selected:string,versi
       {current?<main className="workspace">
         {drawer&&<div className="backdrop" onClick={()=>side(undefined)}/>}
         <Outline/>
-        <Script key={scene.id}/>
+        <Script key={p.id+":"+scene.id}/>
         <Inspector/>
       </main>:view==='Ресурсы'?<Resources/>:<Review/>}
       {error&&<div className="alert" role="alert">{error}. Сохраните изменения в файл.<button onClick={()=>backup(p)}>Скачать JSON</button></div>}

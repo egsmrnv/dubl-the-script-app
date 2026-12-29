@@ -6,8 +6,8 @@ import {baseKeymap,splitBlockAs,toggleMark} from 'prosemirror-commands'
 import {keymap} from 'prosemirror-keymap'
 import {history,undo,redo} from 'prosemirror-history'
 import {PanelLeft,PanelRight,Undo2,Redo2,ChevronDown,Maximize,Minimize,Bold,Italic,Underline} from 'lucide-react'
-import {heading,kinds,itemKey,type Block,type Kind} from '../domain/model'
-import {readBlocks} from '../domain/parser'
+import {heading,kinds,itemKey,newScene,numberFor,plain,para,type Block,type Kind} from '../domain/model'
+import {readBlocks,readHeading} from '../domain/parser'
 import {scan} from '../domain/resources'
 import {Icon} from './Controls'
 import {useDesk} from './state'
@@ -55,7 +55,7 @@ function decor(hidden:string[],enabled:boolean){
   }
 }
 export function Script(){
-  const {p,scene,change,show,side,zoom,scale,highlight,focused,focus}=useDesk()
+  const {p,scene,index,patch,go,change,show,side,zoom,scale,highlight,focused,focus}=useDesk()
   const host=useRef<HTMLDivElement>(null)
   const view=useRef<EditorView|null>(null)
   const [cursor,track]=useState<EditorState>()
@@ -63,7 +63,7 @@ export function Script(){
     const state=EditorState.create({doc:schema.nodeFromJSON({type:'doc',content:scene.blocks}),plugins:plugins()})
     const editor=new EditorView(host.current!,{
       state,
-      attributes:{role:'textbox','aria-label':'Текст сцены','aria-multiline':'true',spellcheck:'true'},
+      attributes:{role:'textbox','aria-label':'Текст сцены','aria-multiline':'true',spellcheck:'false'},
       decorations:decor(scene.hidden,highlight),
       clipboardTextParser(text){
         if(!/[\n\r]/.test(text))return new Slice(Fragment.from(schema.text(text)),0,0)
@@ -97,6 +97,19 @@ export function Script(){
     command(v.state,v.dispatch,v)
     v.focus()
   }
+  function splitScene(){
+    const at=view.current?.state.selection.$from.index()??0
+    if(!at||!scene.blocks[at])return
+    const detected=readHeading(plain(scene.blocks[at]))
+    const number=detected?.number||numberFor(p)
+    const next={...newScene(number),...detected,number}
+    const rest=scene.blocks.slice(at+(detected?1:0))
+    next.blocks=rest.length?rest:[para('action')]
+    const first={...scene,blocks:scene.blocks.slice(0,at)}
+    patch({scenes:p.scenes.toSpliced(index,1,first,next)})
+    go(next)
+    show('Сцена')
+  }
   function active(name:string){
     if(!cursor)return false
     const {from,to,$from,empty}=cursor.selection
@@ -110,7 +123,7 @@ export function Script(){
       <Icon icon={Undo2} label="Отменить ввод" onClick={()=>run(undo)}/>
       <Icon icon={Redo2} label="Повторить ввод" onClick={()=>run(redo)}/>
       <i/>
-      <label className="pick">{kinds[kind]} <ChevronDown/><select aria-label="Тип абзаца" value={kind} onChange={e=>run(setKind(e.target.value as Kind))}>{typeKeys.map(k=><option key={k} value={k}>{kinds[k]}</option>)}</select></label>
+      <label className="pick">{kinds[kind]} <ChevronDown/><select aria-label="Тип абзаца" value={kind} onChange={e=>e.target.value==='split'?splitScene():run(setKind(e.target.value as Kind))}>{typeKeys.map(k=><option key={k} value={k}>{kinds[k]}</option>)}<option value="split" disabled={!cursor?.selection.$from.index()}>Начать сцену с этого абзаца</option></select></label>
       <i/>
       <Icon icon={Bold} label="Полужирный" aria-pressed={active('strong')} onClick={()=>run(bold)}/>
       <Icon icon={Italic} label="Курсив" aria-pressed={active('em')} onClick={()=>run(italic)}/>

@@ -1,6 +1,6 @@
 import {create,formal,newScene,para,titleCase,key,type Place,type Scene,type Block} from './model.ts'
 
-const markers:Record<string,Place>={НАТ:'ext',НАТУРА:'ext',ЭКСТ:'ext',EXT:'ext',NT:'ext',НТ:'ext',EXTЕRIOR:'ext',EXTERIOR:'ext',ИНТ:'int',ИНТЕРЬЕР:'int',INT:'int',INTERIOR:'int',ПАВ:'studio',ПАВИЛЬОН:'studio',СТУДИЯ:'studio','I/E':'both','E/I':'both'}
+const markers:Record<string,Place>={НАТ:'ext',НАТУРА:'ext',ЭКСТ:'ext',EXT:'ext',NT:'ext',НТ:'ext',EXTERIOR:'ext',ИНТ:'int',ИНТЕРЬЕР:'int',INT:'int',INTERIOR:'int',ПАВ:'studio',ПАВИЛЬОН:'studio',СТУДИЯ:'studio','I/E':'both','E/I':'both'}
 const unit=Object.keys(markers).sort((a,b)=>b.length-a.length).join('|')
 const prefix=new RegExp(`^(${unit})(?:\\.?\\s*[/+]\\s*(${unit}))?(?=[.\\s:–—-]|$)[.\\s:–—-]*`,'iu')
 const day=/(?:^|[\s.:\-–—,]+)(раннее утро|поздний вечер|день|ночь|утро|вечер|рассвет|закат|сумерки|полдень|полночь|позже|продолжение|непрерывно|day|night|morning|evening|dawn|dusk|continuous)\s*[.,]*$/iu
@@ -36,7 +36,7 @@ export function readBlocks(lines:string[]):Block[]{
   let talking=false
   for(const [i,line] of lines.entries()){
     const t=line.trim()
-    if(!t){talking=false;continue}
+    if(!t){talking=result.at(-1)?.attrs.kind==='cue';continue}
     const next=lines[i+1]?.trim()
     const cue=t.replace(/[:：]$/u,'').trim()
     const before=cue.replace(cueSuffix,'')
@@ -47,7 +47,7 @@ export function readBlocks(lines:string[]):Block[]{
       result.push(para(/^Т/iu.test(t)?'caption':/^В/iu.test(t)?'insert':'voice',t));talking=false
     }else if(inline&&looksLikeName(inline[1].replace(cueSuffix,''))){
       result.push(para('cue',inline[1]),para('dialogue',inline[2]));talking=false
-    }else if(t.startsWith('@')||((next||t!==cue)&&looksLikeName(before)&&!jump.test(next||'')&&(!talking||before===before.toUpperCase()||t!==cue))){
+    }else if(t.startsWith('@')||((next||t!==cue||before===before.toUpperCase()&&!!lines[i+2]?.trim()&&!talking)&&looksLikeName(before)&&!jump.test(next||'')&&(!talking||before===before.toUpperCase()||t!==cue))){
       result.push(para('cue',cue.replace(/^@/,''))); talking=true
     }else if(/^\(.+\)$/.test(t)){
       result.push(para('aside',t))
