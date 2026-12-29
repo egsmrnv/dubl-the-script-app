@@ -1,45 +1,135 @@
-import {z} from 'zod'
+import { z } from 'zod'
 
 export const kinds = {
-  action:'Действие', cue:'Персонаж', dialogue:'Реплика', aside:'Ремарка', transition:'Переход', caption:'Титр', voice:'Закадровый текст', insert:'Видеовставка'
+  action: 'Действие',
+  cue: 'Персонаж',
+  dialogue: 'Реплика',
+  aside: 'Ремарка',
+  transition: 'Переход',
+  caption: 'Титр',
+  voice: 'Закадровый текст',
+  insert: 'Видеовставка',
 } as const
 export type Kind = keyof typeof kinds
-export const places = {ext:'Натура',int:'Интерьер',both:'Интерьер и натура',studio:'Павильон',unknown:'Не указано'} as const
+export const places = {
+  ext: 'Натура',
+  int: 'Интерьер',
+  both: 'Интерьер и натура',
+  studio: 'Павильон',
+  unknown: 'Не указано',
+} as const
 export type Place = keyof typeof places
 export const codes = {
-  'НАТ / ИНТ':{ext:'НАТ',int:'ИНТ',both:'ИНТ/НАТ',studio:'ПАВ',unknown:''},
-  'NT / INT':{ext:'NT',int:'INT',both:'INT/NT',studio:'ПАВ',unknown:''},
-  'EXT / INT':{ext:'EXT',int:'INT',both:'INT/EXT',studio:'ПАВ',unknown:''}
+  'НАТ / ИНТ': { ext: 'НАТ', int: 'ИНТ', both: 'ИНТ/НАТ', studio: 'ПАВ', unknown: '' },
+  'NT / INT': { ext: 'NT', int: 'INT', both: 'INT/NT', studio: 'ПАВ', unknown: '' },
+  'EXT / INT': { ext: 'EXT', int: 'INT', both: 'INT/EXT', studio: 'ПАВ', unknown: '' },
 } as const
-export const cats = ['Персонажи','Реквизит','Транспорт','Костюмы','Грим','Массовка','Животные','Спецэффекты','Звук','Техника','Другое'] as const
-export type Category=typeof cats[number]
-const run=z.object({type:z.literal('text'),text:z.string().min(1),marks:z.array(z.object({type:z.enum(['strong','em','underline'])})).optional()})
-const block=z.object({type:z.literal('paragraph'), attrs:z.object({kind:z.enum(Object.keys(kinds) as Kind[])}), content:z.array(run).optional()})
-export type Block=z.infer<typeof block>
-const item=z.object({cat:z.enum(cats), name:z.string().trim().min(1)})
-export type Item=z.infer<typeof item>
-const scene=z.object({
-  duration:z.number().int().nonnegative().max(599999).default(0),id:z.string().min(1), number:z.string(),place:z.enum(Object.keys(places) as Place[]),location:z.string(),time:z.string(),raw:z.string(),line:z.number().int().nonnegative(),
-  blocks:z.array(block).min(1), synopsis:z.string(),notes:z.string(),manual:z.array(item),hidden:z.array(z.string()),confirmed:z.boolean()
+export const cats = [
+  'Персонажи',
+  'Реквизит',
+  'Транспорт',
+  'Костюмы',
+  'Грим',
+  'Массовка',
+  'Животные',
+  'Спецэффекты',
+  'Звук',
+  'Техника',
+  'Другое',
+] as const
+export type Category = (typeof cats)[number]
+const run = z.object({
+  type: z.literal('text'),
+  text: z.string().min(1),
+  marks: z.array(z.object({ type: z.enum(['strong', 'em', 'underline']) })).optional(),
 })
-export type Scene=z.infer<typeof scene>
-export const schema=z.object({
-  format:z.literal('dubl/1'),title:z.string().trim().min(1),id:z.string(),profile:z.enum(['НАТ / ИНТ','NT / INT','EXT / INT']),mode:z.enum(['Кинофильм','Телепрограмма']),
-  source:z.string(),intro:z.string(),scenes:z.array(scene).min(1),decisions:z.array(z.object({a:z.string().min(1),b:z.string().min(1),chosen:z.string()}).refine(d=>!d.chosen||d.chosen===d.a||d.chosen===d.b))
-}).refine(p=>new Set(p.scenes.map(s=>s.id)).size===p.scenes.length)
-export type Project=z.infer<typeof schema>
-export type Decision=Project['decisions'][number]
-export const plain=(b:Block)=>b.content?.map(c=>c.text).join('')??''
-export const para=(kind:Kind,text=''):Block=>({type:'paragraph',attrs:{kind},...(text?{content:[{type:'text',text}]}:{})})
-export const newScene=(number:string):Scene=>({duration:0,id:crypto.randomUUID(),number,location:'',time:'',place:'unknown',raw:'',line:0,blocks:[para('action')],notes:'',synopsis:'',manual:[],hidden:[],confirmed:false})
-export const create=(title:string):Project=>({format:'dubl/1',id:crypto.randomUUID(),title,source:'',intro:'',profile:'НАТ / ИНТ',mode:'Кинофильм',scenes:[newScene('1')],decisions:[]})
-export const key=(s:string)=>s.trim().replace(/\s+/g,' ').toLowerCase()
-export const titleCase=(s:string)=>s===s.toUpperCase()?s.slice(0,1)+s.slice(1).toLowerCase():s
-export const formal=(s:string)=>s.trim().split(/\s+/).map(titleCase).join(' ')
-export const itemKey=(i:Item)=>i.cat+'|'+key(i.name)
-export const code=(s:Scene,p:Project)=>codes[p.profile][s.place]
-export function heading(s:Scene,p:Project){
-  return [s.number&&s.number+'.',code(s,p)&&code(s,p)+'.',s.location,s.time&&'— '+s.time].filter(Boolean).join(' ').toUpperCase()
+const block = z.object({
+  type: z.literal('paragraph'),
+  attrs: z.object({ kind: z.enum(Object.keys(kinds) as Kind[]) }),
+  content: z.array(run).optional(),
+})
+export type Block = z.infer<typeof block>
+const item = z.object({ cat: z.enum(cats), name: z.string().trim().min(1) })
+export type Item = z.infer<typeof item>
+const scene = z.object({
+  duration: z.number().int().nonnegative().max(599999).default(0),
+  id: z.string().min(1),
+  number: z.string(),
+  place: z.enum(Object.keys(places) as Place[]),
+  location: z.string(),
+  time: z.string(),
+  raw: z.string(),
+  line: z.number().int().nonnegative(),
+  blocks: z.array(block).min(1),
+  synopsis: z.string(),
+  notes: z.string(),
+  manual: z.array(item),
+  hidden: z.array(z.string()),
+  confirmed: z.boolean(),
+})
+export type Scene = z.infer<typeof scene>
+export const schema = z
+  .object({
+    format: z.literal('dubl/1'),
+    title: z.string().trim().min(1),
+    id: z.string(),
+    profile: z.enum(['НАТ / ИНТ', 'NT / INT', 'EXT / INT']),
+    mode: z.enum(['Кинофильм', 'Телепрограмма']),
+    source: z.string(),
+    intro: z.string(),
+    scenes: z.array(scene).min(1),
+    decisions: z.array(
+      z
+        .object({ a: z.string().min(1), b: z.string().min(1), chosen: z.string() })
+        .refine((d) => !d.chosen || d.chosen === d.a || d.chosen === d.b),
+    ),
+  })
+  .refine((p) => new Set(p.scenes.map((s) => s.id)).size === p.scenes.length)
+export type Project = z.infer<typeof schema>
+export type Decision = Project['decisions'][number]
+export const plain = (b: Block) => b.content?.map((c) => c.text).join('') ?? ''
+export const para = (kind: Kind, text = ''): Block => ({
+  type: 'paragraph',
+  attrs: { kind },
+  ...(text ? { content: [{ type: 'text', text }] } : {}),
+})
+export const newScene = (number: string): Scene => ({
+  duration: 0,
+  id: crypto.randomUUID(),
+  number,
+  location: '',
+  time: '',
+  place: 'unknown',
+  raw: '',
+  line: 0,
+  blocks: [para('action')],
+  notes: '',
+  synopsis: '',
+  manual: [],
+  hidden: [],
+  confirmed: false,
+})
+export const create = (title: string): Project => ({
+  format: 'dubl/1',
+  id: crypto.randomUUID(),
+  title,
+  source: '',
+  intro: '',
+  profile: 'НАТ / ИНТ',
+  mode: 'Кинофильм',
+  scenes: [newScene('1')],
+  decisions: [],
+})
+export const key = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()
+export const titleCase = (s: string) => (s === s.toUpperCase() ? s.slice(0, 1) + s.slice(1).toLowerCase() : s)
+export const formal = (s: string) => s.trim().split(/\s+/).map(titleCase).join(' ')
+export const itemKey = (i: Item) => i.cat + '|' + key(i.name)
+export const code = (s: Scene, p: Project) => codes[p.profile][s.place]
+export function heading(s: Scene, p: Project) {
+  return [s.number && s.number + '.', code(s, p) && code(s, p) + '.', s.location, s.time && '— ' + s.time]
+    .filter(Boolean)
+    .join(' ')
+    .toUpperCase()
 }
-export const numberFor=(p:Project)=>String(Math.max(0,...p.scenes.map(s=>Number(s.number.match(/^\d{1,8}/)?.[0]||0)))+1)
-
+export const numberFor = (p: Project) =>
+  String(Math.max(0, ...p.scenes.map((s) => Number(s.number.match(/^\d{1,8}/)?.[0] || 0))) + 1)
