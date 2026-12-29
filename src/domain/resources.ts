@@ -35,6 +35,12 @@ export function rendered(b:Block,p:Project){
   return (canonical(speaker(text),p.decisions)+suffixOf(text)).toUpperCase()
 }
 export type Found=Item&{evidence:string,manual:boolean}
+const hitsByParagraph=new WeakMap<Block,Hit[]>()
+function cachedHits(b:Block,text:string){
+  let hits=hitsByParagraph.get(b)
+  if(!hits){hits=scan(text);hitsByParagraph.set(b,hits)}
+  return hits
+}
 export function breakdown(s:Scene,p:Project){
   const items=new Map<string,Found>()
   const add=(i:Item,evidence:string,manual=false)=>{
@@ -45,7 +51,7 @@ export function breakdown(s:Scene,p:Project){
     const text=plain(b)
     if(b.attrs.kind==='cue'&&speaker(text))add({cat:'Персонажи',name:canonical(speaker(text),p.decisions)},text)
     if(b.attrs.kind==='action'||b.attrs.kind==='insert'){
-      for(const h of scan(text))add({cat:h.cat,name:h.name},text)
+      for(const h of cachedHits(b,text))add({cat:h.cat,name:h.name},text)
       for(const m of text.matchAll(/(?<![\p{L}\d])\p{Lu}{2,}(?:[ -]\p{Lu}{2,}){0,2}(?![\p{L}\d])/gu)){
         if(scan(m[0]).length||/^(НАТ|ИНТ|ЗТМ|КОНЕЦ|ТИТРЫ?|СТОП|СЦЕНА|ПАУЗА|КРУПНО|ЗКТ|ПЛАН|ТВ|США|СМС|НА|ИЗ|ОН|ОНА|МЫ|ВСЕ|EXT|INT|CUT TO)$/.test(m[0]))continue
         add({cat:'Персонажи',name:canonical(formal(m[0]),p.decisions)},text)

@@ -38,7 +38,8 @@ export function readBlocks(lines:string[]):Block[]{
     const t=line.trim()
     if(!t){talking=false;continue}
     const next=lines[i+1]?.trim()
-    const before=t.replace(cueSuffix,'')
+    const cue=t.replace(/[:：]$/u,'').trim()
+    const before=cue.replace(cueSuffix,'')
     const inline=/^([^:]{1,64}):\s*(.+)$/u.exec(t)
     if(jump.test(t)||t.startsWith('>')){
       result.push(para('transition',t));talking=false
@@ -46,8 +47,8 @@ export function readBlocks(lines:string[]):Block[]{
       result.push(para(/^Т/iu.test(t)?'caption':/^В/iu.test(t)?'insert':'voice',t));talking=false
     }else if(inline&&looksLikeName(inline[1].replace(cueSuffix,''))){
       result.push(para('cue',inline[1]),para('dialogue',inline[2]));talking=false
-    }else if(t.startsWith('@')||(next&&looksLikeName(before)&&!jump.test(next)&&(!talking||before===before.toUpperCase()))){
-      result.push(para('cue',t.replace(/^@/,''))); talking=true
+    }else if(t.startsWith('@')||((next||t!==cue)&&looksLikeName(before)&&!jump.test(next||'')&&(!talking||before===before.toUpperCase()||t!==cue))){
+      result.push(para('cue',cue.replace(/^@/,''))); talking=true
     }else if(/^\(.+\)$/.test(t)){
       result.push(para('aside',t))
     }else result.push(para(talking?'dialogue':'action',t))
