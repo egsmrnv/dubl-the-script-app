@@ -1,14 +1,15 @@
 {
   "name": "dubl-screenplay",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "license": "UNLICENSED",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --strictPort",
     "build": "tsc --noEmit && vite build",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1",
+    "benchmark": "node --experimental-strip-types scripts/benchmark.ts"
   },
   "dependencies": {
     "fflate": "^0.8.4",
