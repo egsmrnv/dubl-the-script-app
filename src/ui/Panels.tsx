@@ -7,6 +7,7 @@ import {
   Ellipsis,
   ArrowDown,
   ArrowUp,
+  CalendarDays,
   MapPin,
   Sun,
   Moon,
@@ -31,7 +32,9 @@ import {
 } from 'lucide-react'
 import { cats, code, places, plain, key, type Category, type Item } from '../domain/model'
 import { clock } from '../domain/export'
-import { Icon, Menu } from './Controls'
+import { DayFilter } from './Days'
+import { dayMatch } from '../domain/days'
+import { Icon, Menu, Pager } from './Controls'
 import { useDesk } from './state'
 
 export const symbols = {
@@ -55,13 +58,31 @@ export function Outline() {
     active.current?.scrollIntoView({ block: 'nearest' })
   }, [scene.id, drawer])
   const [finding, find] = useState(!!query)
+  const [day, filter] = useState('')
+  const [page, setPage] = useState(0)
+  const list = useRef<HTMLDivElement>(null)
+  const q = key(query)
   const subset = p.scenes.filter(
     (s) =>
-      !query ||
-      [s.number, s.location, s.time, s.synopsis, ...s.blocks.map(plain)].some((t) =>
-        key(t).includes(key(query)),
-      ),
+      dayMatch(s, day) &&
+      (!q ||
+        [s.number, s.location, s.time, s.synopsis, code(s, p.notation)].some((t) => key(t).includes(q)) ||
+        s.blocks.some((b) => key(plain(b)).includes(q))),
   )
+  const size = 60
+  const actual = Math.min(page, Math.max(0, Math.ceil(subset.length / size) - 1))
+  useEffect(() => {
+    const index = subset.indexOf(scene)
+    if (index < 0) {
+      filter('')
+      search('')
+      setPage(Math.floor(p.scenes.indexOf(scene) / size))
+    } else setPage(Math.floor(index / size))
+  }, [scene.id, scene.storyDay])
+  useEffect(() => {
+    if (active.current) active.current.scrollIntoView({ block: 'nearest' })
+    else list.current?.scrollTo(0, 0)
+  }, [actual, day, query])
   return (
     <aside className={'outline ' + (drawer === 'left' ? 'reveal' : '')}>
       <div className="bar">
@@ -71,7 +92,10 @@ export function Outline() {
               autoFocus
               placeholder="Поиск по сценам"
               value={query}
-              onChange={(e) => search(e.target.value)}
+              onChange={(e) => {
+                search(e.target.value)
+                setPage(0)
+              }}
             />
             <Icon
               label="Закрыть поиск"
@@ -92,8 +116,19 @@ export function Outline() {
         )}
         {drawer && <Icon label="Скрыть сцены" icon={X} onClick={() => side(undefined)} />}
       </div>
-      <div className="scene-list">
-        {subset.map((s) => (
+      <div className="day-controls">
+        <DayFilter
+          label="Сценарный день в списке сцен"
+          value={day}
+          onChange={(v) => {
+            filter(v)
+            setPage(0)
+          }}
+        />
+        <Icon label="Назначить дни сценам" icon={CalendarDays} onClick={() => show('Сценарные дни')} />
+      </div>
+      <div className="scene-list" ref={list}>
+        {subset.slice(actual * size, actual * size + size).map((s) => (
           <button
             className="scene-row"
             ref={s.id === scene.id ? active : null}
@@ -115,16 +150,15 @@ export function Outline() {
             <div>
               <strong>{s.location || 'Без места'}</strong>
               <small>
-                {code(s) || '—'}. <b>•</b> {s.time || 'Время не указано'}
+                {code(s, p.notation) || '—'}. <b>•</b> {s.time || 'Время?'} <b>•</b> СД {s.storyDay || '—'}
               </small>
             </div>
-            {data.issues.some((i) => i.scene.id === s.id) && (
-              <TriangleAlert className="warn" aria-label="Требуется проверка" />
-            )}
+            {data.flagged.has(s.id) && <TriangleAlert className="warn" aria-label="Требуется проверка" />}
           </button>
         ))}
         {!subset.length && <p className="muted">Совпадений нет</p>}
       </div>
+      <Pager current={actual} count={subset.length} size={size} select={setPage} />
       <button className="gear" onClick={() => show('Настройки')}>
         <Settings />
         Настройки
@@ -239,6 +273,10 @@ export function Inspector() {
               <i />
               {s.place === 'ext' ? <Trees /> : <Building />}
               {places[s.place]}
+            </button>
+            <button className="day-tag" onClick={() => show('Сцена')}>
+              <CalendarDays />
+              Сценарный день <strong>{s.storyDay || 'Указать'}</strong>
             </button>
             {p.mode === 'Телепрограмма' && (
               <button className="link" onClick={() => show('Сцена')}>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import {
+  Layers,
   ChevronDown,
   FileText,
   Folder,
@@ -59,6 +60,10 @@ function Header() {
         <button onClick={() => show('Новый проект')}>
           <Plus />
           Новый проект
+        </button>
+        <button onClick={() => show('Сценарные дни')}>
+          <Layers />
+          Сценарные дни
         </button>
         <button onClick={() => show('Титульный лист')}>
           <FileText />
@@ -186,11 +191,12 @@ function App({
     }
   }, [])
   const current = view === 'Сценарий'
-  const words =
-    (current ? scene.blocks : p.scenes.flatMap((s) => s.blocks))
-      .map(plain)
-      .join(' ')
-      .match(/[\p{L}\d]+(?:[-’'][\p{L}\d]+)*/gu)?.length || 0
+  const words = !current
+    ? w.data.totalWords
+    : scene.blocks
+        .map(plain)
+        .join(' ')
+        .match(/[\p{L}\d]+(?:[-’'][\p{L}\d]+)*/gu)?.length || 0
   return (
     <Context.Provider value={w}>
       <div className={'app' + (focused ? ' focus' : '')}>
@@ -199,7 +205,7 @@ function App({
           <main className="workspace">
             {drawer && <div className="backdrop" onClick={() => side(undefined)} />}
             <Outline />
-            <Script key={p.id + ':' + scene.id} />
+            <Script key={p.id + ':' + scene.id + ':' + w.editorRevision} />
             <Inspector />
           </main>
         ) : view === 'Ресурсы' ? (
@@ -213,6 +219,11 @@ function App({
           </div>
         )}
         <footer>
+          {w.undoBatch && (
+            <button className="link undo-batch" onClick={w.undoBatch}>
+              Отменить правку
+            </button>
+          )}
           <span>
             {!error && <Check />}
             {error ? 'Не сохранено' : busy ? 'Сохранение…' : 'Сохранено'}

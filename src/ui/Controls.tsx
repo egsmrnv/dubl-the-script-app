@@ -61,3 +61,35 @@ export function Menu({
     </div>
   )
 }
+export function Pager({
+  current,
+  count,
+  size,
+  select,
+}: {
+  current: number
+  count: number
+  size: number
+  select: (page: number) => void
+}) {
+  const pages = Math.ceil(count / size)
+  if (pages <= 1) return null
+  const at = Math.min(current, pages - 1)
+  return (
+    <div className="pager">
+      <button aria-label="Предыдущая страница" disabled={at === 0} onClick={() => select(at - 1)}>
+        ←
+      </button>
+      <select aria-label="Диапазон строк" value={at} onChange={(e) => select(+e.target.value)}>
+        {Array.from({ length: pages }, (_, i) => (
+          <option key={i} value={i}>
+            {i * size + 1}–{Math.min((i + 1) * size, count)} из {count}
+          </option>
+        ))}
+      </select>
+      <button aria-label="Следующая страница" disabled={at >= pages - 1} onClick={() => select(at + 1)}>
+        →
+      </button>
+    </div>
+  )
+}

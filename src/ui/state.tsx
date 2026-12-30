@@ -5,6 +5,7 @@ import { backup, openProject, save, selectProject } from '../io'
 
 export type View = 'Сценарий' | 'Ресурсы' | 'Проверка'
 export type Modal =
+  | 'Сценарные дни'
   | 'Титульный лист'
   | 'Предпросмотр'
   | 'Импорт'
@@ -36,13 +37,30 @@ export function useWorkspace(
   const busy = !error && (stored?.p !== p || stored.selected !== selected)
   const [notes, note] = useState(false)
   const [query, search] = useState('')
+  const [editorRevision, remount] = useState(0)
+  const [previous, remember] = useState<{ before: Scene[]; after: Scene[] }>()
+  function replaceScenes(scenes: Scene[]) {
+    remember({ before: p.scenes, after: scenes })
+    patch({ scenes })
+  }
+  const undoBatch =
+    previous && p.scenes === previous.after
+      ? () => {
+          if (previous.before[index]?.blocks !== scene.blocks) remount((n) => n + 1)
+          patch({ scenes: previous.before })
+          remember(undefined)
+        }
+      : undefined
+  useEffect(() => {
+    if (previous && previous.after !== p.scenes) remember(undefined)
+  }, [previous, p.scenes])
   const [toast, say] = useState('')
   const version = useRef(start.version)
   const last = useRef<{ p: Project; selected: string } | null>(start.version ? { p, selected } : null)
   const serial = useRef(Promise.resolve())
   const scene = p.scenes.find((s) => s.id === selected) ?? p.scenes[0]
   const index = p.scenes.indexOf(scene)
-  const data = useMemo(() => analyse(p), [p])
+  const data = useMemo(() => analyse(p), [p.scenes, p.decisions])
   const items = data.byScene.get(scene.id)!
   function patch(changes: Partial<Project>) {
     setProject((now) => ({ ...now, ...changes }))
@@ -99,24 +117,33 @@ export function useWorkspace(
   }
   useEffect(() => {
     if (error || (last.current?.p === p && last.current.selected === selected)) return
-    const pending = { p, selected }
-    last.current = pending
-    const ref = version.current
-    serial.current = serial.current.then(async () => {
-      if (last.current !== pending) return
-      try {
-        const v = await save(p, selected, version.current || ref)
-        if (last.current?.p.id === p.id) version.current = v
-        if (last.current === pending) ack(pending)
-      } catch (e) {
-        if (last.current?.p.id === p.id)
-          fail(
-            e instanceof Error && e.message === 'conflict'
-              ? 'Другая вкладка изменила проект'
-              : 'Нет доступа или места для сохранения',
-          )
-      }
-    })
+    // Coalesce rapid input on large manuscripts before cloning an IndexedDB entry.
+    function enqueue() {
+      const pending = { p, selected }
+      last.current = pending
+      const ref = version.current
+      serial.current = serial.current.then(async () => {
+        if (last.current !== pending) return
+        try {
+          const v = await save(p, selected, version.current || ref)
+          if (last.current?.p.id === p.id) version.current = v
+          if (last.current === pending) ack(pending)
+        } catch (e) {
+          if (last.current?.p.id === p.id)
+            fail(
+              e instanceof Error && e.message === 'conflict'
+                ? 'Другая вкладка изменила проект'
+                : 'Нет доступа или места для сохранения',
+            )
+        }
+      })
+    }
+    if (p.scenes.length < 100 || !last.current || last.current.selected !== selected) {
+      enqueue()
+      return
+    }
+    const timer = setTimeout(enqueue, 240)
+    return () => clearTimeout(timer)
   }, [p, selected, error])
   useEffect(() => {
     if (!busy && !error) return
@@ -169,6 +196,9 @@ export function useWorkspace(
     search,
     toast,
     say,
+    replaceScenes,
+    undoBatch,
+    editorRevision,
     patch,
     edit,
     change,

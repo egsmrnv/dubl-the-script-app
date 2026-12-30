@@ -37,7 +37,7 @@ const schema = new Schema({
     doc: { content: 'paragraph+' },
     paragraph: {
       content: 'text*',
-      attrs: { kind: { default: 'action' } },
+      attrs: { kind: { default: 'action' }, line: { default: 0 }, colon: { default: false } },
       toDOM: (n) => ['p', { 'data-kind': n.attrs.kind }, 0],
     },
     text: { inline: true },
@@ -109,7 +109,7 @@ export function Script() {
     const state = EditorState.create({
       doc: schema.nodeFromJSON({
         type: 'doc',
-        content: scene.blocks.map((b) => para(b.attrs.kind, plain(b))),
+        content: scene.blocks.map((b) => ({ ...para(b.attrs.kind, plain(b)), attrs: b.attrs })),
       }),
       plugins: plugins(),
     })
@@ -164,7 +164,12 @@ export function Script() {
     if (!at || !scene.blocks[at]) return
     const detected = readHeading(plain(scene.blocks[at]))
     const number = detected?.number || numberFor(p)
-    const next = { ...newScene(number), ...detected, number }
+    const next = {
+      ...newScene(number),
+      ...detected,
+      number,
+      storyDay: detected?.storyDay || (detected?.dayConflict ? '' : scene.storyDay),
+    }
     const rest = scene.blocks.slice(at + (detected ? 1 : 0))
     next.blocks = rest.length ? rest : [para('action')]
     const first = { ...scene, blocks: scene.blocks.slice(0, at) }
@@ -228,7 +233,7 @@ export function Script() {
       <div className="desk">
         <article className="paper" style={{ '--zoom': zoom / 100 } as CSSProperties}>
           <button className="slug" title="Изменить заголовок" onClick={() => show('Сцена')}>
-            {heading(scene)}
+            {heading(scene, p.notation)}
             {!scene.location && ' УКАЖИТЕ МЕСТО'}
           </button>
           <div

@@ -11,7 +11,9 @@ import {
   type Project,
   type Place,
 } from '../domain/model'
-import { parse } from '../domain/parser'
+import { useImport } from './importer'
+import { Notation, AssignDays } from './Days'
+import { dayValue } from '../domain/days'
 import { clock } from '../domain/export'
 import { analyse, canonical } from '../domain/resources'
 import { download, library, loadFile, remove } from '../io'
@@ -19,7 +21,9 @@ import { Icon } from './Controls'
 import { useDesk } from './state'
 
 function Import() {
-  const { leave, switchTo } = useDesk()
+  const { leave, switchTo, setView, p } = useDesk()
+  const [review, openReview] = useState(false)
+  const [notation, setNotation] = useState(p.notation)
   const [title, rename] = useState('')
   const [source, paste] = useState('')
   const [saved, restore] = useState<Project>()
@@ -49,24 +53,23 @@ function Import() {
       wait(false)
     }
   }
-  const preview = useMemo(
-    () => saved || (source.trim() && source.length <= 1000000 ? parse(source, 'Черновик') : null),
-    [source, saved],
-  )
+  const { preview, analysing, parseError } = useImport(source, saved)
   const stats = useMemo(() => preview && analyse(preview), [preview])
   return (
     <form
       className="fields"
       onSubmit={(e) => {
         e.preventDefault()
-        if (!preview || pending || error) return
-        leave(() =>
+        if (!preview || pending || error || parseError) return
+        leave(() => {
           switchTo({
             ...preview,
             title: title.trim() || 'Новый сценарий',
             mode: saved?.mode ?? mode,
-          }),
-        )
+            notation: saved?.notation ?? notation,
+          })
+          if (review) setView('Проверка')
+        })
       }}
     >
       <label className="upload">
@@ -100,20 +103,49 @@ function Import() {
                 <option>Телепрограмма</option>
               </select>
             </label>
-            <small className="format-hint">В документе будут ИНТ. и НАТ. без номеров сцен.</small>
+            <Notation value={notation} set={setNotation} />
           </div>
-          <label>
-            Или вставьте текст
-            <textarea
-              rows={7}
-              placeholder={'1. НАТ. НАБЕРЕЖНАЯ — УТРО\n\nЕГОР СМИРНОВ\nЯ успел?'}
-              value={source}
-              onChange={(e) => {
-                paste(e.target.value)
-                fail('')
-              }}
-            />
-          </label>
+          {source.length >= 50000 ? (
+            <div className="excerpt">
+              <div className="row">
+                <strong>Начало текста · {source.length.toLocaleString('ru-RU')} зн.</strong>
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => {
+                    paste('')
+                    fail('')
+                  }}
+                >
+                  Очистить
+                </button>
+              </div>
+              <pre>{source.slice(0, 600)}…</pre>
+            </div>
+          ) : (
+            <label>
+              Или вставьте текст
+              <textarea
+                rows={7}
+                onPaste={(e) => {
+                  const text = e.clipboardData.getData('text/plain')
+                  if (text.length < 50000) return
+                  e.preventDefault()
+                  const el = e.currentTarget
+                  paste(source.slice(0, el.selectionStart) + text + source.slice(el.selectionEnd))
+                  fail('')
+                }}
+                placeholder={
+                  '1. НАТ. НАБЕРЕЖНАЯ — УТРО [СД 1]\n\nПоявляется ЕГОР СМИРНОВ.\n\nЕГОР СМИРНОВ\nЯ успел?'
+                }
+                value={source}
+                onChange={(e) => {
+                  paste(e.target.value)
+                  fail('')
+                }}
+              />
+            </label>
+          )}
         </>
       )}
       {pending ? (
@@ -122,14 +154,51 @@ function Import() {
         <p role="alert" className="danger">
           {error}
         </p>
-      ) : source.length > 1000000 && !saved ? (
-        <p className="danger">Текст превышает 1 млн знаков.</p>
+      ) : analysing ? (
+        <p role="status">Разбираю сцены, имена и ресурсы…</p>
+      ) : parseError ? (
+        <p role="alert" className="danger">
+          {parseError}
+        </p>
       ) : (
         preview &&
         stats && (
           <div className="summary">
             Сцен — {preview.scenes.length} · Ресурсов — {stats.records.length} · На проверку —{' '}
             {stats.issues.length}
+            <div>
+              Сцен с указанным днём — {preview.scenes.filter((s) => s.storyDay).length} из{' '}
+              {preview.scenes.length}
+            </div>
+            <details className="import-details">
+              <summary>Ресурсы по категориям</summary>
+              {['Локации', ...cats].map((cat) => {
+                const items = stats.records.filter((r) => r.cat === cat)
+                return items.length ? (
+                  <div key={cat}>
+                    {cat} ({items.length}) ·{' '}
+                    {items
+                      .slice(0, 4)
+                      .map((i) => i.name)
+                      .join(', ')}
+                    {items.length > 4 ? '…' : ''}
+                  </div>
+                ) : null
+              })}
+            </details>
+            {!!stats.issues.length && (
+              <details className="import-details">
+                <summary>Что проверить</summary>
+                {stats.issues.slice(0, 4).map((issue, i) => (
+                  <p key={i}>
+                    Сцена {issue.scene.number} · {issue.title}
+                    <br />
+                    {issue.detail}
+                  </p>
+                ))}
+                {stats.issues.length > 4 && <small>Остальные замечания доступны после импорта.</small>}
+              </details>
+            )}
             {!preview.scenes[0].raw && !saved && (
               <p>Заголовки не найдены. Весь текст будет помещён в одну сцену.</p>
             )}
@@ -138,6 +207,12 @@ function Import() {
             )}
           </div>
         )
+      )}
+      {preview && (
+        <label className="check">
+          <input type="checkbox" checked={review} onChange={(e) => openReview(e.target.checked)} />
+          Перейти к проверке после импорта
+        </label>
       )}
       <small>Откроется отдельный проект в этом браузере. Текущий останется в списке проектов.</small>
       <button className="solid" disabled={!preview || pending || !!error}>
@@ -152,12 +227,13 @@ function Config({ fresh }: { fresh: boolean }) {
   const [mode, choose] = useState(fresh ? 'Кинофильм' : p.mode)
   const [intro, write] = useState(fresh ? '' : p.intro)
   const [lights, light] = useState(highlight)
+  const [notation, setNotation] = useState(p.notation)
   return (
     <form
       className="fields"
       onSubmit={(e) => {
         e.preventDefault()
-        const fields = { title: title.trim(), mode: mode as Project['mode'], intro }
+        const fields = { title: title.trim(), mode: mode as Project['mode'], intro, notation }
         if (fresh)
           leave(() => {
             switchTo({ ...create(fields.title), ...fields })
@@ -191,8 +267,10 @@ function Config({ fresh }: { fresh: boolean }) {
           <option>Телепрограмма</option>
         </select>
       </label>
+      <Notation value={notation} set={setNotation} />
       <small>
-        Оформление по пособию Ольги Смирновой. Для печати и DOCX заполните титульный лист в меню проекта.
+        В литературном документе остаются НАТ. и ИНТ. по пособию Ольги Смирновой. Для печати и DOCX заполните
+        титульный лист в меню проекта.
       </small>
       {!fresh && (
         <>
@@ -283,6 +361,8 @@ function EditScene({ fresh }: { fresh: boolean }) {
         const values = {
           duration: length ? parts[0] * 60 + parts[1] : 0,
           number: number.trim(),
+          storyDay: dayValue(draft.storyDay),
+          dayConflict: draft.storyDay.trim() ? '' : draft.dayConflict,
           location: location.trim(),
           time: time.trim(),
           place,
@@ -343,6 +423,19 @@ function EditScene({ fresh }: { fresh: boolean }) {
           onChange={(e) => set({ ...draft, time: e.target.value })}
         />
       </label>
+      <label>
+        Сценарный день
+        <input
+          aria-label="Сценарный день"
+          placeholder="Не указан"
+          value={draft.storyDay}
+          onChange={(e) => set({ ...draft, storyDay: e.target.value })}
+        />
+      </label>
+      {draft.dayConflict && (
+        <small className="danger">В исходнике разные дни — {draft.dayConflict}. Укажите верный.</small>
+      )}
+      {draft.storyDay && !dayValue(draft.storyDay) && <small>Пример записи дня — 3 или 12А.</small>}
       <datalist id="times">
         {['Утро', 'День', 'Вечер', 'Ночь', 'Рассвет', 'Закат'].map((t) => (
           <option key={t}>{t}</option>
@@ -364,7 +457,7 @@ function EditScene({ fresh }: { fresh: boolean }) {
         {fresh ? 'Новая сцена будет вставлена после текущей. ' : ''}При перестановке сцен их номера
         сохраняются.
       </small>
-      <button className="solid" disabled={!number.trim()}>
+      <button className="solid" disabled={!number.trim() || (!!draft.storyDay && !dayValue(draft.storyDay))}>
         {fresh ? 'Добавить сцену' : 'Сохранить'}
       </button>
     </form>
@@ -400,6 +493,7 @@ function EditItem({ fresh }: { fresh: boolean }) {
       {source && (
         <small>
           {source.manual ? 'Добавлено вручную' : 'Найдено в тексте'}
+          {!!source.line && ' · строка ' + source.line}
           {!source.manual && <blockquote>{source.evidence}</blockquote>}
         </small>
       )}
@@ -503,7 +597,9 @@ export function Dialogs() {
           <h2 id="dialog-title">{modal}</h2>
           <Icon label="Закрыть" icon={X} onClick={() => show(undefined)} />
         </div>
-        {modal === 'Титульный лист' ? (
+        {modal === 'Сценарные дни' ? (
+          <AssignDays />
+        ) : modal === 'Титульный лист' ? (
           <Cover />
         ) : modal === 'Импорт' ? (
           <Import />
@@ -517,7 +613,7 @@ export function Dialogs() {
           <Projects />
         ) : modal === 'Исходный текст' ? (
           <div className="fields">
-            <textarea aria-label="Исходный текст" rows={16} readOnly value={p.source} />
+            <SourceText text={p.source} />
             <button className="solid" onClick={() => download(p.title + ' — исходник.txt', p.source)}>
               Скачать TXT
             </button>
@@ -546,6 +642,10 @@ export function Dialogs() {
               ведомости.
             </p>
             <p>
+              Сценарный день (СД) задаётся в свойствах сцены. Кнопка календаря над списком позволяет заполнить
+              диапазон. Обозначения НАТ. / ИНТ. или EXT. / INT. для редактора выбираются в настройках.
+            </p>
+            <p>
               Нажмите на заголовок листа, чтобы исправить место, время или номер. Перетащите сцену в списке
               для изменения порядка.
             </p>
@@ -566,5 +666,40 @@ export function Dialogs() {
         )}
       </div>
     </dialog>
+  )
+}
+
+function SourceText({ text }: { text: string }) {
+  const [page, select] = useState(0)
+  const pages = useMemo(() => {
+    const pages: string[] = []
+    for (let i = 0; i < text.length;) {
+      let end = Math.min(i + 30000, text.length)
+      if (end < text.length) {
+        const at = text.lastIndexOf('\n', end)
+        if (at > i) end = at + 1
+        if (/[\uD800-\uDBFF]/.test(text[end - 1])) end--
+      }
+      pages.push(text.slice(i, end))
+      i = end
+    }
+    return pages
+  }, [text])
+  return (
+    <>
+      {pages.length > 1 && (
+        <label>
+          Фрагмент
+          <select value={page} onChange={(e) => select(Number(e.target.value))}>
+            {pages.map((t, i) => (
+              <option key={i} value={i}>
+                {i + 1} из {pages.length} · {t.trim().slice(0, 42)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <textarea key={page} aria-label="Исходный текст" rows={16} readOnly value={pages[page] || ''} />
+    </>
   )
 }

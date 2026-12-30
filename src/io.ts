@@ -31,7 +31,8 @@ export const remove = async (id: string) => {
   await del(id, db)
 }
 export async function loadFile(file: File) {
-  if (file.size > 12 * 1024 * 1024) throw Error('Размер файла превышает 12 МБ.')
+  const limit = /\.json$/i.test(file.name) ? 96 : 12
+  if (file.size > limit * 1024 * 1024) throw Error('Размер файла превышает ' + limit + ' МБ.')
   const buffer = new Uint8Array(await file.arrayBuffer())
   if (/\.json$/i.test(file.name)) {
     const p = schema.safeParse(JSON.parse(new TextDecoder().decode(buffer)))
