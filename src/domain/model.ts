@@ -41,13 +41,19 @@ const run = z.object({
 })
 const block = z.object({
   type: z.literal('paragraph'),
-  attrs: z.object({ kind: z.enum(Object.keys(kinds) as Kind[]) }),
+  attrs: z.object({
+    kind: z.enum(Object.keys(kinds) as Kind[]),
+    line: z.number().int().nonnegative().optional(),
+    colon: z.boolean().optional(),
+  }),
   content: z.array(run).optional(),
 })
 export type Block = z.infer<typeof block>
 const item = z.object({ cat: z.enum(cats), name: z.string().trim().min(1) })
 export type Item = z.infer<typeof item>
 const scene = z.object({
+  storyDay: z.string().default(''),
+  dayConflict: z.string().default(''),
   duration: z.number().int().nonnegative().max(599999).default(0),
   id: z.string().min(1),
   number: z.string(),
@@ -72,6 +78,7 @@ export const schema = z
     cover: z
       .object({ author: z.string(), basis: z.string(), contacts: z.string() })
       .default({ ...emptyCover }),
+    notation: z.enum(['ru', 'en']).default('ru'),
     mode: z.enum(['Кинофильм', 'Телепрограмма']),
     source: z.string(),
     intro: z.string(),
@@ -93,6 +100,8 @@ export const para = (kind: Kind, text = ''): Block => ({
 })
 export const newScene = (number: string): Scene => ({
   duration: 0,
+  storyDay: '',
+  dayConflict: '',
   id: crypto.randomUUID(),
   number,
   location: '',
@@ -115,6 +124,7 @@ export const create = (title: string): Project => ({
   intro: '',
   cover: { ...emptyCover },
   mode: 'Кинофильм',
+  notation: 'ru',
   scenes: [newScene('1')],
   decisions: [],
 })
@@ -122,9 +132,15 @@ export const key = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()
 export const titleCase = (s: string) => (s === s.toUpperCase() ? s.slice(0, 1) + s.slice(1).toLowerCase() : s)
 export const formal = (s: string) => s.trim().split(/\s+/).map(titleCase).join(' ')
 export const itemKey = (i: Item) => i.cat + '|' + key(i.name)
-export const code = (s: Scene) => ({ int: 'ИНТ', ext: 'НАТ', studio: 'ИНТ', both: '', unknown: '' })[s.place]
-export function heading(s: Scene) {
-  return [code(s) && code(s) + '.', s.location.trim(), s.time.trim()].filter(Boolean).join(' ').toUpperCase()
+export const code = (s: Scene, notation: Project['notation'] = 'ru') => {
+  const inside = notation === 'ru' ? 'ИНТ' : 'INT'
+  return { int: inside, ext: notation === 'ru' ? 'НАТ' : 'EXT', studio: inside, both: '', unknown: '' }[
+    s.place
+  ]
+}
+export function heading(s: Scene, notation: Project['notation'] = 'ru') {
+  const tag = code(s, notation)
+  return [tag && tag + '.', s.location.trim(), s.time.trim()].filter(Boolean).join(' ').toUpperCase()
 }
 export const numberFor = (p: Project) =>
   String(Math.max(0, ...p.scenes.map((s) => Number(s.number.match(/^\d{1,8}/)?.[0] || 0))) + 1)

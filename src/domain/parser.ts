@@ -10,8 +10,27 @@ import {
   type Block,
 } from './model.ts'
 
+import { declaredItems } from './dictionary.ts'
+import { dayLine, extractDay } from './days.ts'
 const markers: Record<string, Place> = {
   НАТ: 'ext',
+  НТА: 'ext',
+  ИТН: 'int',
+  ЕХТ: 'ext',
+  HАТ: 'ext',
+  HAТ: 'ext',
+  НAТ: 'ext',
+  НАТУРA: 'ext',
+  НAT: 'ext',
+  НАT: 'ext',
+  HАT: 'ext',
+  ИHТ: 'int',
+  ИНT: 'int',
+  ИHT: 'int',
+  IНТ: 'int',
+  IНT: 'int',
+  ЕXT: 'ext',
+  EХT: 'ext',
   НАТУРА: 'ext',
   ЭКСТ: 'ext',
   EXT: 'ext',
@@ -31,7 +50,7 @@ const markers: Record<string, Place> = {
 const unit = Object.keys(markers)
   .sort((a, b) => b.length - a.length)
   .join('|')
-const prefix = new RegExp(`^(${unit})(?:\\.?\\s*[/+]\\s*(${unit}))?(?=[.\\s:–—-]|$)[.\\s:–—-]*`, 'iu')
+const prefix = new RegExp(`^(${unit})(?:\\.?\\s*[/+]\\s*(${unit}))?(?=[.\\s,:–—-]|$)[.\\s,:–—-]*`, 'iu')
 const day =
   /(?:^|[\s.:\-–—,]+)(раннее утро|поздний вечер|день|ночь|утро|вечер|рассвет|восход|закат|сумерки|полдень|полночь|позже|продолжение|непрерывно|day|night|morning|evening|dawn|dusk|continuous)\s*[.,]*$/iu
 const times: Record<string, string> = {
@@ -44,15 +63,28 @@ const times: Record<string, string> = {
   continuous: 'Непрерывно',
 }
 export function readHeading(line: string) {
+  // A prose paragraph is not a candidate for a slug. Avoid suffix regexes on pasted long lines.
+  if (line.length > 2048) return
   let rest = line.trim().replace(/^\.(?=\p{L})/u, '')
   const suffix = rest.match(/\s+#([^#]+)#\s*$/)
   if (suffix) rest = rest.slice(0, suffix.index)
+  let parsed = extractDay(rest)
+  rest = parsed.text
   const label = /^(сцена|эпизод|блок|сюжет)\s*(?=№?\s*\d)/iu.exec(rest)
   rest = rest.slice(label?.[0].length ?? 0)
   const number = /^№?\s*(\d+(?:[-.]\d+)*[\p{L}]?)(?:[.):\s–—-]+|$)/u.exec(rest)
   rest = rest.slice(number?.[0].length ?? 0)
+  if (number && !parsed.storyDay && !parsed.dayConflict) {
+    parsed = extractDay(rest)
+    rest = parsed.text
+  }
   const m = prefix.exec(rest)
-  if (!m && !label && !(number && day.test(rest) && rest === rest.toUpperCase())) return
+  if (!m && !label) {
+    // Only unnumbered all-caps locations with an explicit dash qualify without a place marker.
+    const probable =
+      /^[\p{L}\d][\p{L}\d\s«»"'.-]*\s[—–-]\s+(?:ДЕНЬ|НОЧЬ|УТРО|ВЕЧЕР|DAY|NIGHT|MORNING|EVENING)$/u.test(rest)
+    if (!(number || probable) || rest !== rest.toUpperCase() || !day.test(rest)) return
+  }
   if (
     m &&
     !label &&
@@ -65,14 +97,27 @@ export function readHeading(line: string) {
   const place: Place = m ? (m[2] ? 'both' : markers[m[1].toUpperCase()]) : 'unknown'
   rest = rest.slice(m?.[0].length ?? 0).trim()
   const t = /(?:^|\s+(?:[–—-]\s*)?)(\d{4},\s*ВОСПОМИНАНИЕ|\d{1,2}[:.]\d{2})$/iu.exec(rest) ?? day.exec(rest)
-  const time = t ? (times[key(t[1])] ?? titleCase(t[1].toUpperCase())) : ''
+  const reversed = !t
+    ? /^(день|ночь|утро|вечер|day|night|morning|evening)(?:\s*[-—–.,:]\s*|\s+)(.+)$/iu.exec(rest)
+    : null
+  const rawTime = t?.[1] || reversed?.[1] || ''
+  if (reversed) rest = reversed[2]
+  const time = times[key(rawTime)] ?? titleCase(rawTime.toUpperCase())
   const location = titleCase(
     rest
       .slice(0, t?.index)
       .trim()
       .replace(/[.,\s—–-]+$/, ''),
   )
-  return { number: number?.[1] || suffix?.[1] || '', location, place, time, raw: line }
+  return {
+    storyDay: parsed.storyDay,
+    dayConflict: parsed.dayConflict,
+    number: number?.[1] || suffix?.[1] || '',
+    location,
+    place,
+    time,
+    raw: line,
+  }
 }
 export const cueText = (s: string) =>
   s
@@ -91,7 +136,7 @@ function looksLikeName(s: string) {
   )
 }
 const jump = /^(?:ЗТМ|ЗАТЕМНЕНИЕ|СКЛЕЙКА|ПЕРЕХОД|CUT TO|FADE (?:OUT|IN)|DISSOLVE TO)[.:]?\s*$/iu
-export function readBlocks(lines: string[]): Block[] {
+export function readBlocks(lines: string[], offset = 0): Block[] {
   const result: Block[] = []
   let talking = false
   let waitingForCaption = false
@@ -111,10 +156,11 @@ export function readBlocks(lines: string[]): Block[] {
       continue
     }
     if (waitingForCaption) {
-      result[result.length - 1] = para('caption', 'ТИТР: ' + t)
+      result[result.length - 1] = { ...para('caption', 'ТИТР: ' + t), attrs: result[result.length - 1].attrs }
       waitingForCaption = false
       continue
     }
+    const begin = result.length
     const next = lines[i + 1]?.trim()
     const cue = t.replace(/[:：]$/u, '').trim()
     const before = cue.replace(cueSuffix, '')
@@ -131,6 +177,9 @@ export function readBlocks(lines: string[]): Block[] {
       talking = false
     } else if (/^(ТИТРЫ?|ВИДЕОВСТАВКА|ВСТАВКА|ЗКТ|ЗА КАДРОМ)\s*:/iu.test(t)) {
       result.push(para(/^Т/iu.test(t) ? 'caption' : /^В/iu.test(t) ? 'insert' : 'voice', t))
+      talking = false
+    } else if (declaredItems(t).length) {
+      result.push(para('action', t))
       talking = false
     } else if (inline && looksLikeName(inline[1].replace(cueSuffix, ''))) {
       result.push(para('cue', inline[1]))
@@ -149,6 +198,11 @@ export function readBlocks(lines: string[]): Block[] {
       result.push(para('aside', t))
     } else if (talking) addSpeech(t)
     else result.push(para('action', t))
+    for (let j = begin; j < result.length; j++) {
+      const attrs = result[j].attrs
+      if (offset) attrs.line = offset + i
+      if (attrs.kind === 'cue' && /[:：]/u.test(t)) attrs.colon = true
+    }
   }
   return result.length ? result : [para('action')]
 }
@@ -157,18 +211,55 @@ export function parse(source: string, title: string) {
   p.source = source
   const lines = source.replace(/^\ufeff/, '').split(/\r\n?|\n/)
   const scenes: Scene[] = []
-  let start = 0
+  let start = 0,
+    sectionDay = ''
+  const body: string[] = []
+  let inBody = false,
+    localDay = ''
   for (const [i, line] of lines.entries()) {
+    const mark = dayLine(line)
+    if (mark) {
+      // A stand-alone heading before a scene scopes the following section.
+      // A label just below a slug belongs only to that scene.
+      const current = scenes.at(-1)
+      let next = i + 1
+      while (next < lines.length && !lines[next].trim()) next++
+      if (next < lines.length && readHeading(lines[next])) {
+        sectionDay = mark
+        body.push('')
+        continue
+      }
+      if (current && !inBody) {
+        const own = localDay
+        if (own && own !== mark) {
+          current.dayConflict = own + ' / ' + mark
+          current.storyDay = ''
+        } else if (!current.dayConflict) {
+          current.storyDay = mark
+          localDay = mark
+        }
+        body.push('')
+        continue
+      }
+    }
     const h = readHeading(line)
-    if (!h) continue
-    if (scenes.length) scenes.at(-1)!.blocks = readBlocks(lines.slice(start, i))
-    else p.intro = lines.slice(0, i).join('\n')
+    if (!h) {
+      body.push(line)
+      if (line.trim()) inBody = true
+      continue
+    }
+    if (scenes.length) scenes.at(-1)!.blocks = readBlocks(body, start + 1)
+    else p.intro = body.join('\n')
+    body.length = 0
+    inBody = false
+    localDay = h.storyDay
     const s = { ...newScene(''), ...h, line: i + 1 }
+    if (!s.storyDay && !s.dayConflict) s.storyDay = sectionDay
     if (!s.number) s.number = String(scenes.length + 1)
     scenes.push(s)
     start = i + 1
   }
   p.scenes = scenes.length ? scenes : p.scenes
-  p.scenes.at(-1)!.blocks = readBlocks(lines.slice(start))
+  p.scenes.at(-1)!.blocks = readBlocks(body, start + 1)
   return p
 }

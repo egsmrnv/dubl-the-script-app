@@ -65,6 +65,7 @@ export function demo() {
 Автобус уходит пустым. Две тени сливаются на мокром асфальте.`,
     'Последний рейс',
   )
+  for (const s of p.scenes) s.storyDay = '1'
   p.scenes[2].synopsis = 'Анна успевает на перрон до отправления автобуса.'
   return p
 }

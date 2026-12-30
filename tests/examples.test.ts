@@ -14,13 +14,17 @@ test('Образец кино — проверка представлений и
   const result = analyse(project)
   assert.equal(project.scenes.length, 3)
   assert.equal(result.issues.filter((i) => !i.body).length, 3)
-  assert.equal(result.issues.filter((i) => i.body).length, 2)
+  assert.equal(result.issues.filter((i) => i.body && !i.fix?.format).length, 2)
+  assert.equal(result.issues.filter((i) => i.fix?.format).length, 1)
+  assert.ok(
+    result.records.some((r) => r.name === 'Лодка' && r.cat === 'Транспорт' && r.scenes[0].number === '12А'),
+  )
   assert.equal(result.issues.filter((i) => i.normalize).length, 1)
   assert.equal(project.scenes[2].time, '')
   const pair = result.issues.find((i) => i.pair)!.pair!
   project.decisions.push({ ...pair, chosen: pair.a })
   assert.match(screenplay(project), /ЕГОР СМИРНОВ\n\(за кадром\)/)
-  assert.equal(analyse(project).records.length, 7)
+  assert.equal(analyse(project).records.length, 8)
 })
 
 test('Образец ТВ — служебные подписи не становятся персонажами', () => {

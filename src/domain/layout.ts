@@ -1,5 +1,6 @@
 import { heading, plain, type Project } from './model.ts'
 import { speaker, suffixOf } from './parser.ts'
+import { remark, unwrap } from './typography.ts'
 import { canonical } from './resources.ts'
 
 // Millimetres, relative to the text area. See docs/formatting.md.
@@ -35,15 +36,6 @@ export const capacity = Math.floor((page.height - page.top - page.bottom) / line
 const columns = (k: Style) =>
   Math.floor((width - indents[k][0] - indents[k][1]) / ((page.pt * 0.6 * 25.4) / 72))
 
-export function remark(value: string) {
-  let t = value
-    .trim()
-    .replace(/^\(\s*|\s*\)$/g, '')
-    .trim()
-  if (/^(?:з\.?\s*\/?\s*к\.?|за кадром|v\.?\s*o\.?)$/iu.test(t)) t = 'за кадром'
-  return '(' + t.slice(0, 1).toLowerCase() + t.slice(1) + ')'
-}
-const unwrap = (s: string) => s.replace(/^(?:«([^«»]*)»|"([^"]*)"|“([^“”]*)”|„([^„“]*)“)$/u, '$1$2$3$4')
 const clean = (s: string) =>
   s
     .replace(/\u00ad/g, '')
