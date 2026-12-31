@@ -22,16 +22,17 @@ import './style.css'
 import { demo } from './domain/demo'
 import { type Project } from './domain/model'
 import { Pages, Preview, saveWord } from './ui/Pages'
-import { screenplay, csv, rundown } from './domain/export'
+import { screenplay, csv, rundown, planCsv } from './domain/export'
 import { openProject, download, backup } from './io'
 import { useWorkspace, Context, useDesk, type View } from './ui/state'
 import { Menu } from './ui/Controls'
 import { Outline, Inspector } from './ui/Panels'
 import { Script } from './ui/Script'
 import { Resources, Review } from './ui/Reports'
+import { Plan } from './ui/Plan'
 import { Dialogs } from './ui/Dialogs'
 
-const tabs: View[] = ['Сценарий', 'Ресурсы', 'Проверка']
+const tabs: View[] = ['Сценарий', 'Ресурсы', 'План', 'Проверка']
 function Header() {
   const { p, data, setView, view, show, side, focus } = useDesk()
   return (
@@ -144,6 +145,10 @@ function Header() {
             <FileSpreadsheet />
             Ведомость CSV
           </button>
+          <button onClick={() => download(p.title + ' — план.csv', planCsv(p, data), 'text/csv')}>
+            <FileSpreadsheet />
+            План CSV
+          </button>
           {p.mode === 'Телепрограмма' && (
             <button onClick={() => download(p.title + ' — план.csv', rundown(p), 'text/csv')}>
               <FileSpreadsheet />
@@ -210,6 +215,8 @@ function App({
           </main>
         ) : view === 'Ресурсы' ? (
           <Resources />
+        ) : view === 'План' ? (
+          <Plan />
         ) : (
           <Review />
         )}

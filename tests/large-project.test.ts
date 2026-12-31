@@ -180,6 +180,15 @@ test('Словарь и явные перечни ресурсов дают пр
     ['Котлета', 'Дымка'],
   )
   assert.deepEqual(scan('Котлован, телефонный, лодочник, дымоход.'), [])
+  assert.deepEqual(scan('Иван выходит без чемодана.'), [])
+  assert.deepEqual(
+    scan('На столе нет телефона.').map((i) => i.name),
+    ['Стол'],
+  )
+  assert.deepEqual(
+    scan('Иван выходит с чемоданом.').map((i) => i.name),
+    ['Чемодан'],
+  )
   const boat = items.find((i) => i.name === 'Лодка')!
   p.scenes[0].hidden = [itemKey(boat)]
   assert.ok(!analyse(p).records.some((i) => i.name === 'Лодка'))

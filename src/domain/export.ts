@@ -1,5 +1,6 @@
 import { paragraphs } from './layout.ts'
-import { type Project } from './model.ts'
+import { places, type Project } from './model.ts'
+import { bandLabel, planRows } from './plan.ts'
 import { rendered, type Analysis } from './resources.ts'
 
 export function screenplay(p: Project, working = false) {
@@ -49,6 +50,34 @@ export function rundown(p: Project) {
 function field(value: string) {
   const safe = /^\s*[=+@-]|^[\t\r\n]/.test(value) ? "'" + value : value
   return '"' + safe.replaceAll('"', '""') + '"'
+}
+export function planCsv(p: Project, a: Analysis) {
+  const rows = [
+    [
+      'Сцена',
+      'Место',
+      'Площадка',
+      'Время',
+      'Смена суток',
+      'Сценарный день',
+      'Говорящие',
+      'Число говорящих',
+      'Каскадёры',
+    ],
+  ]
+  for (const row of planRows(p, a))
+    rows.push([
+      row.scene.number,
+      row.scene.location,
+      places[row.scene.place],
+      row.scene.time,
+      bandLabel[row.band],
+      row.scene.storyDay,
+      row.speakers.join(', '),
+      String(row.speakers.length),
+      row.stunts.join(', '),
+    ])
+  return '\ufeff' + rows.map((line) => line.map(field).join(';')).join('\r\n')
 }
 export function csv(a: Analysis) {
   const rows = [

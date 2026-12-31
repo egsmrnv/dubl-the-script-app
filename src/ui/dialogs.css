@@ -197,6 +197,45 @@ blockquote {
   gap: 0.5em;
   flex-wrap: wrap;
 }
+.plan-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11em, 1fr));
+  margin-top: 1em;
+}
+.plan-table {
+  margin-top: 1em;
+}
+.plan-stat,
+.plan-row {
+  width: 100%;
+  display: grid;
+  align-items: center;
+  text-align: left;
+  border-radius: 0;
+  padding: 0.75em 1.1em;
+  gap: 12px;
+}
+.plan-stat {
+  grid-template-columns: 1fr auto;
+  justify-content: stretch;
+}
+.plan-row {
+  grid-template-columns: 4.5em minmax(8em, 1.4fr) minmax(8em, 1fr) minmax(10em, 1.6fr) minmax(7em, 1fr);
+}
+.plan-row + .plan-row {
+  border-top: 1px solid #e3e8ea;
+}
+.plan-head {
+  color: var(--muted);
+  font-size: 0.9em;
+  cursor: default;
+}
+.plan-row span,
+.plan-stat span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .record .outline-btn {
   color: var(--green);
   border-color: #bbd8d2;
@@ -285,6 +324,13 @@ blockquote {
     justify-content: space-between;
     padding: 14px;
     gap: 8px;
+  }
+  .plan-row {
+    grid-template-columns: 3.2em 1fr;
+  }
+  .plan-row span:nth-child(n + 3),
+  .plan-head strong:nth-child(n + 3) {
+    grid-column: 2;
   }
   .record:first-child {
     display: none;

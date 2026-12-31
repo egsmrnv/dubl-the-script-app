@@ -1,0 +1,435 @@
+{
+  "note": "Синтетический эталон. Разметка сделана по тексту и docs/rules.md, без студийных сценариев.",
+  "cases": [
+    {
+      "id": "film",
+      "title": "Проба разбора",
+      "source": "examples/film.txt",
+      "scenes": [
+        {
+          "number": "12А",
+          "place": "ext",
+          "location": "Причал",
+          "time": "Утро",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Причал" },
+            { "cat": "Персонажи", "name": "Егор Смирнов" },
+            { "cat": "Транспорт", "name": "Лодка" },
+            { "cat": "Реквизит", "name": "Чемодан" }
+          ]
+        },
+        {
+          "number": "13",
+          "place": "int",
+          "location": "Каюта",
+          "time": "День",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Каюта" },
+            { "cat": "Персонажи", "name": "Смирнов Егор" },
+            { "cat": "Реквизит", "name": "Стол" },
+            { "cat": "Реквизит", "name": "Паспорт" }
+          ]
+        },
+        {
+          "number": "14",
+          "place": "ext",
+          "location": "Набережная",
+          "time": "",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Набережная" },
+            { "cat": "Транспорт", "name": "Автобус" }
+          ]
+        }
+      ],
+      "issues": [
+        { "scene": "12А", "title": "Формат заголовка" },
+        { "scene": "12А", "title": "Проверьте первое появление" },
+        { "scene": "13", "title": "Оформление имени" },
+        { "scene": "13", "title": "Проверьте первое появление" },
+        { "scene": "13", "title": "Возможно, это один персонаж" },
+        { "scene": "14", "title": "Неполный заголовок" }
+      ]
+    },
+    {
+      "id": "tv",
+      "title": "Город за минуту",
+      "source": "examples/tv.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "studio",
+          "location": "Студия 2",
+          "time": "Утро",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Студия 2" },
+            { "cat": "Персонажи", "name": "Ведущая" }
+          ]
+        },
+        {
+          "number": "2",
+          "place": "ext",
+          "location": "Пристань",
+          "time": "Утро",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Пристань" },
+            { "cat": "Транспорт", "name": "Автобус" }
+          ]
+        },
+        {
+          "number": "3",
+          "place": "studio",
+          "location": "Студия 2",
+          "time": "Утро",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Студия 2" },
+            { "cat": "Персонажи", "name": "Ведущая" }
+          ]
+        }
+      ],
+      "issues": [
+        { "scene": "1", "title": "Формат заголовка" },
+        { "scene": "1", "title": "Нет описания действия" },
+        { "scene": "1", "title": "Проверьте первое появление" },
+        { "scene": "2", "title": "Формат заголовка" },
+        { "scene": "2", "title": "Нет описания действия" },
+        { "scene": "3", "title": "Формат заголовка" },
+        { "scene": "3", "title": "Нет описания действия" }
+      ]
+    },
+    {
+      "id": "story-days",
+      "title": "Сценарные дни",
+      "source": "examples/story-days.txt",
+      "scenes": [
+        {
+          "number": "12",
+          "place": "ext",
+          "location": "Порт",
+          "time": "Утро",
+          "storyDay": "2",
+          "resources": [
+            { "cat": "Локации", "name": "Порт" },
+            { "cat": "Персонажи", "name": "Анна" },
+            { "cat": "Реквизит", "name": "Блокнот" },
+            { "cat": "Животные", "name": "Собака" }
+          ]
+        },
+        {
+          "number": "13",
+          "place": "int",
+          "location": "Каюта",
+          "time": "День",
+          "storyDay": "4",
+          "resources": [
+            { "cat": "Локации", "name": "Каюта" },
+            { "cat": "Персонажи", "name": "Анна" },
+            { "cat": "Реквизит", "name": "Телефон" }
+          ]
+        },
+        {
+          "number": "14",
+          "place": "ext",
+          "location": "Порт",
+          "time": "Ночь",
+          "storyDay": "2",
+          "resources": [
+            { "cat": "Локации", "name": "Порт" },
+            { "cat": "Транспорт", "name": "Лодка" }
+          ]
+        }
+      ],
+      "issues": [
+        { "scene": "12", "title": "Формат заголовка" },
+        { "scene": "12", "title": "Оформление имени" },
+        { "scene": "12", "title": "Кавычки вокруг реплики" },
+        { "scene": "12", "title": "Проверьте первое появление" }
+      ]
+    },
+    {
+      "id": "last-trip",
+      "title": "Последний рейс",
+      "source": "gold/texts/last-trip.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "ext",
+          "location": "Автовокзал",
+          "time": "Утро",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Автовокзал" },
+            { "cat": "Персонажи", "name": "Смирнов Егор" },
+            { "cat": "Реквизит", "name": "Чемодан" }
+          ]
+        },
+        {
+          "number": "2",
+          "place": "int",
+          "location": "Касса",
+          "time": "Утро",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Касса" },
+            { "cat": "Персонажи", "name": "Кассир" },
+            { "cat": "Реквизит", "name": "Билет" }
+          ]
+        },
+        {
+          "number": "3",
+          "place": "ext",
+          "location": "Перрон",
+          "time": "День",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Перрон" },
+            { "cat": "Персонажи", "name": "Егор Смирнов" },
+            { "cat": "Персонажи", "name": "Анна" },
+            { "cat": "Транспорт", "name": "Автобус" },
+            { "cat": "Реквизит", "name": "Чемодан" },
+            { "cat": "Реквизит", "name": "Билет" }
+          ]
+        },
+        {
+          "number": "4",
+          "place": "int",
+          "location": "Салон автобуса",
+          "time": "День",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Салон автобуса" },
+            { "cat": "Персонажи", "name": "Егор Смирнов" },
+            { "cat": "Реквизит", "name": "Чемодан" },
+            { "cat": "Спецэффекты", "name": "Дождь" }
+          ]
+        },
+        {
+          "number": "5",
+          "place": "ext",
+          "location": "Шоссе",
+          "time": "День",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Шоссе" },
+            { "cat": "Транспорт", "name": "Автобус" }
+          ]
+        },
+        {
+          "number": "6",
+          "place": "ext",
+          "location": "Заправка",
+          "time": "Вечер",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Заправка" },
+            { "cat": "Персонажи", "name": "Анна" },
+            { "cat": "Реквизит", "name": "Телефон" }
+          ]
+        },
+        {
+          "number": "7",
+          "place": "int",
+          "location": "Придорожное кафе",
+          "time": "Вечер",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Придорожное кафе" },
+            { "cat": "Персонажи", "name": "Анна" },
+            { "cat": "Реквизит", "name": "Стол" },
+            { "cat": "Реквизит", "name": "Чашка" },
+            { "cat": "Реквизит", "name": "Салфетка" },
+            { "cat": "Реквизит", "name": "Карта" }
+          ]
+        },
+        {
+          "number": "8",
+          "place": "ext",
+          "location": "Конечная",
+          "time": "Ночь",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Конечная" },
+            { "cat": "Транспорт", "name": "Автобус" }
+          ]
+        }
+      ],
+      "issues": [
+        { "scene": "3", "title": "Возможно, это один персонаж" },
+        { "scene": "6", "title": "Формат заголовка" }
+      ]
+    },
+    {
+      "id": "dialogue-prop",
+      "title": "Реквизит только в реплике",
+      "source": "gold/texts/dialogue-prop.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "ext",
+          "location": "Комната",
+          "time": "День",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Комната" },
+            { "cat": "Персонажи", "name": "Мария" }
+          ]
+        }
+      ],
+      "issues": [
+        { "scene": "1", "title": "Нет описания действия" },
+        { "scene": "1", "title": "Проверьте первое появление" }
+      ]
+    },
+    {
+      "id": "explicit-list",
+      "title": "Явный перечень реквизита",
+      "source": "gold/texts/explicit-list.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "int",
+          "location": "Склад",
+          "time": "Ночь",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Склад" },
+            { "cat": "Реквизит", "name": "красная подкова" },
+            { "cat": "Реквизит", "name": "старый компас" }
+          ]
+        }
+      ],
+      "issues": []
+    },
+    {
+      "id": "int-ext",
+      "title": "Совмещённая площадка",
+      "source": "gold/texts/int-ext.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "both",
+          "location": "Машина",
+          "time": "Ночь",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Машина" },
+            { "cat": "Реквизит", "name": "Руль" }
+          ]
+        }
+      ],
+      "issues": [{ "scene": "1", "title": "Неполный заголовок" }]
+    },
+    {
+      "id": "clock-time",
+      "title": "Часы в заголовке",
+      "source": "gold/texts/clock-time.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "ext",
+          "location": "Мост",
+          "time": "21:40",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Мост" },
+            { "cat": "Спецэффекты", "name": "Туман" }
+          ]
+        }
+      ],
+      "issues": [{ "scene": "1", "title": "Точное время в заголовке" }]
+    },
+    {
+      "id": "duplicate-numbers",
+      "title": "Повтор номера",
+      "source": "gold/texts/duplicate-numbers.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "ext",
+          "location": "Парк",
+          "time": "День",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Парк" }
+          ]
+        },
+        {
+          "number": "1",
+          "place": "int",
+          "location": "Дом",
+          "time": "Ночь",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Дом" },
+            { "cat": "Реквизит", "name": "Лампа" }
+          ]
+        }
+      ],
+      "issues": [{ "scene": "1", "title": "Повтор номера" }]
+    },
+    {
+      "id": "negation",
+      "title": "Отрицание предмета",
+      "source": "gold/texts/negation.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "ext",
+          "location": "Двор",
+          "time": "Утро",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Двор" },
+            { "cat": "Персонажи", "name": "Иван" }
+          ]
+        }
+      ],
+      "issues": []
+    },
+    {
+      "id": "false-heading",
+      "title": "Ложный заголовок",
+      "source": "gold/texts/false-heading.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "ext",
+          "location": "Двор",
+          "time": "День",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Двор" },
+            { "cat": "Транспорт", "name": "Велосипед" }
+          ]
+        }
+      ],
+      "issues": []
+    },
+    {
+      "id": "day-conflict",
+      "title": "Противоречивый сценарный день",
+      "source": "gold/texts/day-conflict.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "int",
+          "location": "Дом",
+          "time": "День",
+          "storyDay": "",
+          "dayConflict": true,
+          "resources": [
+            { "cat": "Локации", "name": "Дом" },
+            { "cat": "Реквизит", "name": "Стол" },
+            { "cat": "Реквизит", "name": "Ключ" }
+          ]
+        }
+      ],
+      "issues": [{ "scene": "1", "title": "Разные сценарные дни" }]
+    }
+  ]
+}

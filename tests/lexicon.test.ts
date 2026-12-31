@@ -64,7 +64,7 @@ test('Все позиции каталога достижимы, у каждой
       assert.equal(hit?.name.toLowerCase(), label, term)
       assert.equal(hit.cat, cat, term)
     }
-  assert.equal(keys.size, 1865)
+  assert.equal(keys.size, 1868)
   for (const [cat, name, first, last] of phrases) {
     const key = (first + ' ' + last).replaceAll('ё', 'е')
     assert.ok(!keys.has(key), key)
@@ -76,8 +76,8 @@ test('Все позиции каталога достижимы, у каждой
       name,
     )
   }
-  assert.equal(phrases.length, 60)
-  assert.equal(labels.size, 1914)
+  assert.equal(phrases.length, 62)
+  assert.equal(labels.size, 1919)
 })
 test('Сложные формы, исключения и отбор массовки по числу', () => {
   assert.deepEqual(names('Рядом с ружьями, плоскогубцами, дрелями, шуруповертами и пауэрбанками.'), [

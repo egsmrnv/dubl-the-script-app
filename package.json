@@ -14,7 +14,8 @@
     "build": "tsc --noEmit && vite build",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "preview": "vite preview --host 127.0.0.1",
-    "benchmark": "node --experimental-strip-types scripts/benchmark.ts"
+    "benchmark": "node --experimental-strip-types scripts/benchmark.ts",
+    "gold": "node --experimental-strip-types scripts/gold.ts"
   },
   "dependencies": {
     "fflate": "^0.8.4",

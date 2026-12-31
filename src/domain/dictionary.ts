@@ -180,7 +180,7 @@ export function scan(text: string): Hit[] {
     start = m.index
     end = next
   }
-  return hits
+  return hits.filter((hit) => !/(?:^|[^\p{L}])(?:без|нет)$/iu.test(text.slice(0, hit.start).trimEnd()))
 }
 
 // Offer the full noun vocabulary to the author without inserting every noun into the report.
@@ -233,7 +233,7 @@ export function declaredItems(text: string): Item[] {
   return text
     .slice(end + 1)
     .split(/[,;]/)
-    .map((s) => s.trim())
+    .map((s) => s.trim().replace(/[.]+$/u, ''))
     .filter(Boolean)
     .map((name) => ({ cat, name }))
 }
