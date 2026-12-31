@@ -2,55 +2,32 @@ import { useEffect, useRef, useState } from 'react'
 import {
   Search,
   Plus,
-  Settings,
   TriangleAlert,
   Ellipsis,
   ArrowDown,
   ArrowUp,
   CalendarDays,
-  MapPin,
-  Sun,
-  Moon,
-  Trees,
-  Building,
   ChevronDown,
-  Box,
-  Users,
-  Bus,
-  Shirt,
-  Drama,
-  Dog,
-  Flame,
-  Radio,
-  Video,
-  Layers,
-  UserRound,
   Trash2,
   Pencil,
   X,
   RotateCcw,
 } from 'lucide-react'
-import { cats, code, places, plain, key, type Category, type Item } from '../domain/model'
+import { cats, code, places, plain, key, type Category, type Item, type Scene } from '../domain/model'
 import { clock } from '../domain/export'
 import { DayFilter } from './Days'
 import { dayMatch } from '../domain/days'
 import { Icon, Menu, Pager } from './Controls'
 import { useDesk } from './state'
 
-export const symbols = {
-  Персонажи: Users,
-  Реквизит: Box,
-  Транспорт: Bus,
-  Костюмы: Shirt,
-  Грим: Drama,
-  Животные: Dog,
-  Массовка: UserRound,
-  Спецэффекты: Flame,
-  Звук: Radio,
-  Техника: Video,
-  Другое: Layers,
-  Локации: MapPin,
+function sceneMeta(s: Scene, notation: 'ru' | 'en') {
+  return [
+    code(s, notation) ? code(s, notation) + '.' : 'Площадка не указана',
+    s.time || 'Время не указано',
+    s.storyDay ? 'СД ' + s.storyDay : 'День не указан',
+  ]
 }
+
 export function Outline() {
   const { p, scene, show, data, drawer, side, go, move, query, search } = useDesk()
   const active = useRef<HTMLButtonElement>(null)
@@ -109,7 +86,6 @@ export function Outline() {
         ) : (
           <>
             <strong>Сцены</strong>
-            <span className="count">{p.scenes.length}</span>
             <Icon label="Поиск" icon={Search} onClick={() => find(true)} />
             <Icon label="Добавить сцену" icon={Plus} onClick={() => show('Добавить сцену')} />
           </>
@@ -146,11 +122,13 @@ export function Outline() {
             }}
             onClick={() => go(s)}
           >
-            <span>{s.number.padStart(2, '0')}</span>
+            <span>{s.number}</span>
             <div>
               <strong>{s.location || 'Без места'}</strong>
-              <small>
-                {code(s, p.notation) || '—'}. <b>•</b> {s.time || 'Время?'} <b>•</b> СД {s.storyDay || '—'}
+              <small className="scene-meta">
+                {sceneMeta(s, p.notation).map((part) => (
+                  <span key={part}>{part}</span>
+                ))}
               </small>
             </div>
             {data.flagged.has(s.id) && <TriangleAlert className="warn" aria-label="Требуется проверка" />}
@@ -159,21 +137,15 @@ export function Outline() {
         {!subset.length && <p className="muted">Совпадений нет</p>}
       </div>
       <Pager current={actual} count={subset.length} size={size} select={setPage} />
-      <button className="gear" onClick={() => show('Настройки')}>
-        <Settings />
-        Настройки
-      </button>
     </aside>
   )
 }
 function Group({ cat, items }: { cat: Category; items: Item[] }) {
   const { setMark, show } = useDesk()
   const [open, toggle] = useState(true)
-  const Symbol = symbols[cat]
   return (
-    <div className="group" data-cat={cat}>
+    <div className="group">
       <button className="group-title" aria-expanded={open} onClick={() => toggle(!open)}>
-        <Symbol />
         <strong>{cat}</strong>
         <small>{items.length}</small>
         <ChevronDown />
@@ -188,17 +160,6 @@ function Group({ cat, items }: { cat: Category; items: Item[] }) {
               show('Ресурс')
             }}
           >
-            {cat === 'Персонажи' ? (
-              <span className="initials">
-                {i.name
-                  .split(' ')
-                  .slice(0, 2)
-                  .map((t) => t[0]?.toUpperCase())
-                  .join('')}
-              </span>
-            ) : (
-              <span className="dot" />
-            )}
             {i.name}
           </button>
         ))}
@@ -234,7 +195,7 @@ export function Inspector() {
               <ArrowDown />
               Переместить ниже
             </button>
-            <button className="danger" disabled={p.scenes.length === 1} onClick={() => show('Удалить сцену')}>
+            <button disabled={p.scenes.length === 1} onClick={() => show('Удалить сцену')}>
               <Trash2 />
               Удалить сцену
             </button>
@@ -247,7 +208,7 @@ export function Inspector() {
               <textarea
                 value={s.synopsis}
                 onChange={(e) => change({ synopsis: e.target.value })}
-                placeholder="Что происходит в сцене?"
+                placeholder="Что происходит в сцене"
                 rows={5}
               />
             </label>
@@ -257,30 +218,21 @@ export function Inspector() {
                 value={s.notes}
                 onChange={(e) => change({ notes: e.target.value })}
                 rows={10}
-                placeholder="Идеи и вопросы к съёмке"
+                placeholder="Вопросы к съёмке"
               />
             </label>
           </div>
         ) : (
           <>
-            <button className="location" onClick={() => show('Сцена')}>
-              <MapPin />
-              {s.location || 'Добавить место'}
-            </button>
-            <button className="facts" onClick={() => show('Сцена')}>
-              {/ночь|вечер/iu.test(s.time) ? <Moon /> : <Sun />}
-              {s.time || 'Время'}
-              <i />
-              {s.place === 'ext' ? <Trees /> : <Building />}
-              {places[s.place]}
-            </button>
-            <button className="day-tag" onClick={() => show('Сцена')}>
-              <CalendarDays />
-              Сценарный день <strong>{s.storyDay || 'Указать'}</strong>
+            <button className="scene-facts" onClick={() => show('Сцена')}>
+              <strong>{s.location || 'Добавить место'}</strong>
+              <span>{places[s.place]}</span>
+              <span>{s.time || 'Время не указано'}</span>
+              <span>{s.storyDay ? 'СД ' + s.storyDay : 'День не указан'}</span>
             </button>
             {p.mode === 'Телепрограмма' && (
               <button className="link" onClick={() => show('Сцена')}>
-                {s.duration ? 'Блок · ' + clock(s.duration) : 'Задать длительность блока'}
+                {s.duration ? 'Длительность ' + clock(s.duration) : 'Задать длительность блока'}
               </button>
             )}
             {cats.map(

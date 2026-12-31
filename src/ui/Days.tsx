@@ -38,7 +38,7 @@ export function DayFilter({
       <option value="">Все сценарные дни</option>
       {dayChoices(p.scenes).map(([day, n]) => (
         <option key={day} value={day || '?'}>
-          {day ? 'День ' + day : 'День не указан'} · {n}
+          {day ? 'День ' + day : 'День не указан'} ({n})
         </option>
       ))}
     </select>
@@ -54,8 +54,8 @@ export function AssignDays() {
   const count = selection.filter((s) => overwrite || (!s.storyDay && !s.dayConflict)).length
   const options = p.scenes.map((s, i) => (
     <option key={s.id} value={i}>
-      {s.number} · {s.location || 'Без места'}
-      {s.storyDay ? ' · день ' + s.storyDay : ''}
+      {s.number} {s.location || 'Без места'}
+      {s.storyDay ? ', день ' + s.storyDay : ''}
     </option>
   ))
   return (
@@ -68,7 +68,7 @@ export function AssignDays() {
         show(undefined)
       }}
     >
-      <small>Номер дня по хронологии истории. Укажите одну сцену или диапазон в текущем порядке.</small>
+      <small>Укажите одну сцену или диапазон в текущем порядке.</small>
       <div className="pair">
         <label>
           С первой сцены

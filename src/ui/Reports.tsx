@@ -1,15 +1,24 @@
 import { layoutWarnings } from '../domain/layout'
-import { useMemo, useState } from 'react'
-import { CheckCircle2, Download, RotateCcw } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Download, RotateCcw } from 'lucide-react'
 import { useDesk } from './state'
 import { cats, key, plain, numberFor, type Scene, type Decision } from '../domain/model'
-import { symbols } from './Panels'
 import { csv } from '../domain/export'
 import { applyFixes, type Issue } from '../domain/resources'
 import { DayFilter } from './Days'
 import { Pager } from './Controls'
 import { dayMatch } from '../domain/days'
 import { download } from '../io'
+
+function hashQuery() {
+  const raw = location.hash.split('?')[1] || ''
+  return new URLSearchParams(raw)
+}
+function writeHash(view: string, params: URLSearchParams) {
+  const query = params.toString()
+  const next = '#/' + view + (query ? '?' + query : '')
+  if (location.hash !== next) history.replaceState(null, '', next)
+}
 
 function SceneLinks({ scenes }: { scenes: Scene[] }) {
   const { go } = useDesk()
@@ -21,7 +30,7 @@ function SceneLinks({ scenes }: { scenes: Scene[] }) {
           className="outline-btn"
           key={s.id}
           onClick={() => go(s)}
-          title={s.location + ' · СД ' + (s.storyDay || '—')}
+          title={[s.location || 'Без места', s.storyDay ? 'СД ' + s.storyDay : 'День не указан'].join(', ')}
         >
           {s.number}
         </button>
@@ -36,11 +45,19 @@ function SceneLinks({ scenes }: { scenes: Scene[] }) {
 }
 export function Resources() {
   const { p, data } = useDesk()
-  const [day, selectDay] = useState('')
+  const initial = hashQuery()
+  const [day, selectDay] = useState(initial.get('day') || '')
   const [page, select] = useState(0)
   const size = 30
-  const [q, search] = useState('')
-  const [cat, filter] = useState('')
+  const [q, search] = useState(initial.get('q') || '')
+  const [cat, filter] = useState(initial.get('cat') || '')
+  useEffect(() => {
+    const params = new URLSearchParams()
+    if (q) params.set('q', q)
+    if (cat) params.set('cat', cat)
+    if (day) params.set('day', day)
+    writeHash('resources', params)
+  }, [q, cat, day])
   const list = data.records
     .map((r) => (day ? { ...r, scenes: r.scenes.filter((s) => dayMatch(s, day)) } : r))
     .filter((r) => r.scenes.length && (!cat || cat === r.cat) && key(r.name).includes(key(q)))
@@ -48,44 +65,43 @@ export function Resources() {
   return (
     <main className="report">
       <div className="row">
-        <h1>Ресурсы</h1>
+        <div className="filters">
+          <input
+            type="search"
+            aria-label="Поиск ресурса"
+            placeholder="Название или имя"
+            value={q}
+            onChange={(e) => {
+              search(e.target.value)
+              select(0)
+            }}
+          />
+          <select
+            value={cat}
+            onChange={(e) => {
+              filter(e.target.value)
+              select(0)
+            }}
+            aria-label="Категория"
+          >
+            <option value="">Все категории</option>
+            {['Локации', ...cats].map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+          <DayFilter
+            label="Сценарный день в ведомости"
+            value={day}
+            onChange={(v) => {
+              selectDay(v)
+              select(0)
+            }}
+          />
+        </div>
         <button className="outline-btn" onClick={() => download(p.title + '.csv', csv(data), 'text/csv')}>
           <Download />
-          Вся ведомость CSV
+          Скачать CSV
         </button>
-      </div>
-      <div className="filters">
-        <input
-          type="search"
-          aria-label="Поиск ресурса"
-          placeholder="Название или имя"
-          value={q}
-          onChange={(e) => {
-            search(e.target.value)
-            select(0)
-          }}
-        />
-        <select
-          value={cat}
-          onChange={(e) => {
-            filter(e.target.value)
-            select(0)
-          }}
-          aria-label="Категория"
-        >
-          <option value="">Все категории</option>
-          {['Локации', ...cats].map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
-        <DayFilter
-          label="Сценарный день в ведомости"
-          value={day}
-          onChange={(v) => {
-            selectDay(v)
-            select(0)
-          }}
-        />
       </div>
       <Pager current={current} count={list.length} size={size} select={select} />
       <div className="table">
@@ -94,19 +110,13 @@ export function Resources() {
           <strong>Категория</strong>
           <strong>Сцены</strong>
         </div>
-        {list.slice(current * size, current * size + size).map((r) => {
-          const Symbol = symbols[r.cat]
-          return (
-            <div key={r.name + r.cat} className="record" data-cat={r.cat}>
-              <b>{r.name}</b>
-              <span>
-                <Symbol />
-                {r.cat}
-              </span>
-              <SceneLinks key={day} scenes={r.scenes} />
-            </div>
-          )
-        })}
+        {list.slice(current * size, current * size + size).map((r) => (
+          <div key={r.name + r.cat} className="record">
+            <b>{r.name}</b>
+            <span>{r.cat}</span>
+            <SceneLinks key={day} scenes={r.scenes} />
+          </div>
+        ))}
         {!list.length && (
           <p className="muted">Ресурсы не найдены. Измените фильтр или добавьте ресурс в разборе сцены.</p>
         )}
@@ -123,8 +133,9 @@ function category(i: Issue) {
 }
 export function Review() {
   const { data, p, patch, show, go, replaceScenes } = useDesk()
-  const [filter, choose] = useState('')
-  const [q, search] = useState('')
+  const initial = hashQuery()
+  const [filter, choose] = useState(initial.get('type') || '')
+  const [q, search] = useState(initial.get('q') || '')
   const [page, select] = useState(0)
   const size = 20
   const warnings = useMemo(() => layoutWarnings(p), [p])
@@ -138,6 +149,12 @@ export function Review() {
   const current = Math.min(page, Math.max(0, Math.ceil(selected.length / size) - 1))
   const batch = selected.filter(fixable)
   const unassigned = p.scenes.filter((s) => !s.storyDay).length
+  useEffect(() => {
+    const params = new URLSearchParams()
+    if (q) params.set('q', q)
+    if (filter) params.set('type', filter)
+    writeHash('review', params)
+  }, [q, filter])
   function correct(issues: Issue[]) {
     replaceScenes(applyFixes(p.scenes, issues))
   }
@@ -146,11 +163,6 @@ export function Review() {
   }
   return (
     <main className="report">
-      <h1>Проверка сценария</h1>
-      <p className="muted">
-        Проверьте предложения перед применением. Исходник останется в меню проекта. Исправления касаются
-        рабочей копии.
-      </p>
       <div className="filters">
         <input
           type="search"
@@ -170,10 +182,10 @@ export function Review() {
             select(0)
           }}
         >
-          <option value="">Все замечания · {data.issues.length}</option>
+          <option value="">Все замечания ({data.issues.length})</option>
           {['Оформление', 'Имена', 'Заголовки и дни', 'Текст'].map((t) => (
             <option value={t} key={t}>
-              {t} · {counts.get(t) || 0}
+              {t} ({counts.get(t) || 0})
             </option>
           ))}
         </select>
@@ -187,7 +199,7 @@ export function Review() {
       {unassigned > 0 && !q && (!filter || filter === 'Заголовки и дни') && (
         <div className="review-note row">
           <span>
-            Без сценарного дня — {unassigned} из {p.scenes.length}
+            Без сценарного дня: {unassigned} из {p.scenes.length}
           </span>
           <button className="link" onClick={() => show('Сценарные дни')}>
             Указать дни
@@ -207,19 +219,16 @@ export function Review() {
             </button>
           </section>
         ))}
-      {!unassigned && !data.issues.length && !warnings.length && (
-        <div className="ok">
-          <CheckCircle2 />
-          Открытых вопросов нет
-        </div>
-      )}
+      {!unassigned && !data.issues.length && !warnings.length && <p className="ok">Открытых вопросов нет</p>}
       {!selected.length && (!!filter || !!q) && <p className="muted">По этому фильтру замечаний нет.</p>}
       {selected.slice(current * size, current * size + size).map((issue, i) => {
         const { scene: s, title, detail, pair, normalize, body, fix, line } = issue
         return (
           <section className="issue" key={s.id + title + i}>
-            <button className="link" onClick={() => go(s)}>
-              Сцена {s.number} · {s.location || 'Без места'} {!!line && ' · строка ' + line}
+            <button className="link issue-scene" onClick={() => go(s)}>
+              <span>Сцена {s.number}</span>
+              <span>{s.location || 'Без места'}</span>
+              {!!line && <span>строка {line}</span>}
             </button>
             <h3>{title}</h3>
             <p>{detail}</p>
@@ -234,7 +243,7 @@ export function Review() {
             )}
             <div className="actions">
               {fix && (
-                <button className="solid" onClick={() => correct([issue])}>
+                <button className="outline-btn" onClick={() => correct([issue])}>
                   Применить
                 </button>
               )}
@@ -244,7 +253,7 @@ export function Review() {
                 </button>
               ) : pair ? (
                 <>
-                  <button className="solid" onClick={() => resolve(pair, pair.b)}>
+                  <button className="outline-btn" onClick={() => resolve(pair, pair.b)}>
                     Объединить как «{pair.b}»
                   </button>
                   <button className="outline-btn" onClick={() => resolve(pair, pair.a)}>
@@ -256,14 +265,14 @@ export function Review() {
                 <>
                   {title === 'Повтор номера' && (
                     <button
-                      className="solid"
+                      className="outline-btn"
                       onClick={() =>
                         replaceScenes(
                           p.scenes.map((item) => (item === s ? { ...s, number: numberFor(p) } : item)),
                         )
                       }
                     >
-                      Назначить № {numberFor(p)}
+                      Назначить номер {numberFor(p)}
                     </button>
                   )}
                   {title === 'Неполный заголовок' &&
@@ -282,7 +291,7 @@ export function Review() {
                       </button>
                     ))}
                   {normalize && (
-                    <button className="solid" onClick={() => correct([issue])}>
+                    <button className="outline-btn" onClick={() => correct([issue])}>
                       Подтвердить формат
                     </button>
                   )}
@@ -307,7 +316,7 @@ export function Review() {
           {p.decisions.map((d) => (
             <section className="issue row" key={d.a + d.b}>
               <span>
-                {d.a} / {d.b} → <strong>{d.chosen || 'Разные люди'}</strong>
+                {d.a}, {d.b}: <strong>{d.chosen || 'Разные люди'}</strong>
               </span>
               <button
                 className="link"

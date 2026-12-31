@@ -74,7 +74,7 @@ function Import() {
       }}
     >
       <label className="upload">
-        <Upload /> Выбрать файл <small>DOCX, TXT, Fountain, JSON Дубля</small>
+        <Upload /> Выбрать файл
         <input
           aria-label="Файл сценария"
           type="file"
@@ -109,7 +109,7 @@ function Import() {
           {source.length >= 50000 ? (
             <div className="excerpt">
               <div className="row">
-                <strong>Начало текста · {source.length.toLocaleString('ru-RU')} зн.</strong>
+                <strong>Начало текста, {source.length.toLocaleString('ru-RU')} знаков</strong>
                 <button
                   type="button"
                   className="link"
@@ -165,10 +165,11 @@ function Import() {
         preview &&
         stats && (
           <div className="summary">
-            Сцен — {preview.scenes.length} · Ресурсов — {stats.records.length} · На проверку —{' '}
-            {stats.issues.length}
+            <div>Сцен: {preview.scenes.length}</div>
+            <div>Ресурсов: {stats.records.length}</div>
+            <div>На проверку: {stats.issues.length}</div>
             <div>
-              Сцен с указанным днём — {preview.scenes.filter((s) => s.storyDay).length} из{' '}
+              Сцен с указанным днём: {preview.scenes.filter((s) => s.storyDay).length} из{' '}
               {preview.scenes.length}
             </div>
             <details className="import-details">
@@ -177,7 +178,7 @@ function Import() {
                 const items = stats.records.filter((r) => r.cat === cat)
                 return items.length ? (
                   <div key={cat}>
-                    {cat} ({items.length}) ·{' '}
+                    {cat} ({items.length}):{' '}
                     {items
                       .slice(0, 4)
                       .map((i) => i.name)
@@ -192,7 +193,7 @@ function Import() {
                 <summary>Что проверить</summary>
                 {stats.issues.slice(0, 4).map((issue, i) => (
                   <p key={i}>
-                    Сцена {issue.scene.number} · {issue.title}
+                    Сцена {issue.scene.number}, {issue.title}
                     <br />
                     {issue.detail}
                   </p>
@@ -215,7 +216,7 @@ function Import() {
           Перейти к проверке после импорта
         </label>
       )}
-      <small>Откроется отдельный проект в этом браузере. Текущий останется в списке проектов.</small>
+      <small>Импорт создаёт отдельный проект. Текущий останется в списке.</small>
       <button className="solid" disabled={!preview || pending || !!error}>
         {saved ? 'Восстановить копию' : 'Импортировать'}
       </button>
@@ -269,10 +270,7 @@ function Config({ fresh }: { fresh: boolean }) {
         </select>
       </label>
       <Notation value={notation} set={setNotation} />
-      <small>
-        В литературном документе остаются НАТ. и ИНТ. по пособию Ольги Смирновой. Для печати и DOCX заполните
-        титульный лист в меню проекта.
-      </small>
+      <small>В литературном документе остаются НАТ. и ИНТ.</small>
       {!fresh && (
         <>
           <label>
@@ -339,9 +337,7 @@ function Cover() {
           <pre className="source-intro">{p.intro}</pre>
         </details>
       )}
-      <small>
-        Эти данные войдут в DOCX и PDF. На титульном листе нет номера. Текст начнётся со страницы 1.
-      </small>
+      <small>Эти данные войдут в DOCX и PDF.</small>
       <button className="solid" disabled={!title.trim()}>
         Сохранить
       </button>
@@ -454,10 +450,7 @@ function EditScene({ fresh }: { fresh: boolean }) {
           />
         </label>
       )}
-      <small>
-        {fresh ? 'Новая сцена будет вставлена после текущей. ' : ''}При перестановке сцен их номера
-        сохраняются.
-      </small>
+      {fresh && <small>Новая сцена встанет после текущей.</small>}
       <button className="solid" disabled={!number.trim() || (!!draft.storyDay && !dayValue(draft.storyDay))}>
         {fresh ? 'Добавить сцену' : 'Сохранить'}
       </button>
@@ -496,7 +489,7 @@ function EditItem({ fresh }: { fresh: boolean }) {
       {source && (
         <small>
           {source.manual ? 'Добавлено вручную' : 'Найдено в тексте'}
-          {!!source.line && ' · строка ' + source.line}
+          {!!source.line && ', строка ' + source.line}
           {!source.manual && <blockquote>{source.evidence}</blockquote>}
         </small>
       )}
@@ -514,7 +507,7 @@ function EditItem({ fresh }: { fresh: boolean }) {
             {nouns.map((n) => (
               <option key={n.name} value={n.name}>
                 {n.name}
-                {n.form.toLowerCase() === n.name.toLowerCase() ? '' : ' · ' + n.form}
+                {n.form.toLowerCase() === n.name.toLowerCase() ? '' : ', ' + n.form}
               </option>
             ))}
           </select>
@@ -538,11 +531,15 @@ function EditItem({ fresh }: { fresh: boolean }) {
           ))}
         </select>
       </label>
-      <small>Изменения коснутся ведомости сцены {scene.number}. Текст сценария сохранится.</small>
       <div className="row">
         {source && (
-          <button type="button" className="danger" onClick={() => apply(true)}>
-            <Trash2 />
+          <button
+            type="button"
+            className="outline-btn"
+            onClick={() => {
+              if (confirm('Убрать «' + name.trim() + '» из сцены ' + scene.number + '?')) apply(true)
+            }}
+          >
             Убрать из сцены
           </button>
         )}
@@ -564,22 +561,18 @@ function Projects() {
   }, [])
   return (
     <div className="fields">
-      <small>
-        Проекты хранятся на этом устройстве в текущем браузере. Сохраните копию JSON перед очисткой данных
-        сайта.
-      </small>
+      <small>Проекты хранятся в этом браузере. Для копии используйте экспорт JSON.</small>
       {!list && (error ? 'Нет доступа к проектам.' : 'Загрузка…')}
       {list?.map((i) => (
         <div className="row" key={i.id}>
           <button onClick={() => (i.id === p.id ? show(undefined) : leave(() => open(i.id)))}>
             <FileText />
-            {i.title} · {i.scenes.length} сц.{i.id === p.id ? ' · открыт' : <ArrowRight />}
+            {i.title}, {i.scenes.length} сц.{i.id === p.id ? ', открыт' : <ArrowRight />}
           </button>
           {i.id !== p.id && (
             <Icon
               label={'Удалить ' + i.title}
               icon={Trash2}
-              className="danger"
               onClick={async () => {
                 if (
                   confirm(
@@ -654,7 +647,7 @@ export function Dialogs() {
               действие нельзя.
             </p>
             <button
-              className="outline-btn danger"
+              className="outline-btn"
               onClick={() => {
                 patch({ scenes: p.scenes.filter((s) => s !== scene) })
                 go(p.scenes[index + 1] ?? p.scenes[index - 1])
@@ -665,33 +658,15 @@ export function Dialogs() {
           </div>
         ) : (
           <div className="fields">
+            <p>Нажмите заголовок листа, чтобы изменить место, время или номер сцены.</p>
             <p>
-              Оформление по пособию Ольги Смирновой «Формат разметки сценария». Титульный лист и
-              предварительный просмотр доступны в редакторе. Номера сцен и сценарные дни доступны в рабочей
-              версии документа и ведомости.
+              Tab переключает тип абзаца. Shift+Tab возвращает предыдущий. После имени Enter начинает реплику.
             </p>
             <p>
-              Сценарный день (СД) задаётся в свойствах сцены. Кнопка календаря над списком позволяет заполнить
-              диапазон. В заголовке листа появится [СД 3] для третьего дня. Обозначения НАТ. / ИНТ. или EXT. /
-              INT. для редактора выбираются в настройках.
+              Чтобы разделить сцену, поставьте курсор в абзац и выберите «Начать сцену с этого абзаца».
             </p>
-            <p>
-              Нажмите на заголовок листа, чтобы исправить место, время или номер. Перетащите сцену в списке
-              для изменения порядка.
-            </p>
-            <p>
-              <b>Tab</b> переключает тип абзаца. <b>Shift + Tab</b> возвращает предыдущий тип. После имени и
-              ремарки <b>Enter</b> начнёт реплику. Кнопки отмены и повтора действуют на текущий текст до
-              выхода из сцены.
-            </p>
-            <p>
-              Для пропущенной границы поставьте курсор в нужный абзац и выберите «Начать сцену с этого абзаца»
-              в списке типов. Ручные назначения и заметки останутся у первой сцены.
-            </p>
-            <p>
-              Нажмите на ресурс в разборе для проверки источника. Вкладка «Проверка» поможет согласовать
-              варианты имён. Для резервной копии используйте «Экспорт» → «Проект JSON».
-            </p>
+            <p>Сценарный день задаётся в свойствах сцены или календарём над списком.</p>
+            <p>Проверка показывает спорные имена и оформление. Резервная копия: Экспорт, Проект JSON.</p>
           </div>
         )}
       </div>
@@ -723,7 +698,7 @@ function SourceText({ text }: { text: string }) {
           <select value={page} onChange={(e) => select(Number(e.target.value))}>
             {pages.map((t, i) => (
               <option key={i} value={i}>
-                {i + 1} из {pages.length} · {t.trim().slice(0, 42)}
+                {i + 1} из {pages.length}, {t.trim().slice(0, 42)}
               </option>
             ))}
           </select>

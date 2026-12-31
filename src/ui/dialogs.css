@@ -130,7 +130,7 @@ blockquote {
   overflow-wrap: anywhere;
 }
 .report {
-  padding: 2.7em max(5vw, calc((100% - 1070px) / 2));
+  padding: 1.6em var(--side, 24px) 2em;
   overflow: auto;
   flex: 1;
   background: #f6f8f9;
@@ -139,7 +139,15 @@ blockquote {
 }
 .report p {
   margin: 0.65em 0 1.4em;
-  max-width: 72ch;
+}
+.report > .row {
+  align-items: flex-start;
+  gap: 1em;
+  margin-bottom: 1em;
+}
+.report > .row .filters {
+  margin: 0;
+  flex: 1;
 }
 .report h2 {
   margin-top: 1.4em;
@@ -159,15 +167,16 @@ blockquote {
 .filters select {
   max-width: 14em;
 }
-.table,
-.issue {
-  border: 1px solid #dce4e6;
+.table {
   background: white;
-  border-radius: 9px;
+}
+.issue {
+  background: white;
+  border-radius: 0;
 }
 .record {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.4fr;
+  grid-template-columns: minmax(10em, 22em) 9em 1fr;
   gap: 14px;
   align-items: center;
   padding: 0.9em 1.2em;
@@ -196,9 +205,15 @@ blockquote {
   font-size: 0.92em;
 }
 .issue {
-  margin-top: 14px;
-  padding: 1.4em 1.55em;
+  margin-top: 0;
+  padding: 1.2em 0;
   overflow-wrap: anywhere;
+  border-top: 1px solid #e3e8ea;
+}
+.issue-scene {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7em;
 }
 .issue .link {
   padding: 0.25em 0;
@@ -296,8 +311,7 @@ blockquote {
   }
 }
 .day-controls,
-.pager,
-.day-tag {
+.pager {
   display: flex;
   gap: 0.55em;
   align-items: center;
@@ -318,22 +332,8 @@ blockquote {
 .day-controls select {
   flex: 1;
 }
-.day-controls button,
-.day-tag strong {
+.day-controls button {
   color: var(--green);
-}
-.day-tag {
-  font-size: 0.94em;
-  margin: 0 0 0.8em;
-  padding: 0.4em 0;
-  width: 100%;
-  justify-content: flex-start;
-}
-.day-tag strong {
-  margin-left: auto;
-}
-.insides .facts {
-  margin-bottom: 0.25em;
 }
 .pager {
   justify-content: center;

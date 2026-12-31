@@ -4,6 +4,24 @@ import { analyse } from '../domain/resources'
 import { backup, openProject, save, selectProject } from '../io'
 
 export type View = 'Сценарий' | 'Ресурсы' | 'Проверка'
+const viewPath: Record<View, string> = {
+  Сценарий: 'script',
+  Ресурсы: 'resources',
+  Проверка: 'review',
+}
+export function viewFromHash(hash = location.hash): View {
+  if (hash.startsWith('#/resources')) return 'Ресурсы'
+  if (hash.startsWith('#/review')) return 'Проверка'
+  return 'Сценарий'
+}
+export function writeViewHash(view: View) {
+  const path = viewPath[view]
+  const current = location.hash
+  if (view === 'Ресурсы' && current.startsWith('#/resources')) return
+  if (view === 'Проверка' && current.startsWith('#/review')) return
+  const next = '#/' + path
+  if (current !== next) history.replaceState(null, '', next)
+}
 export type Modal =
   | 'Сценарные дни'
   | 'Титульный лист'
@@ -25,7 +43,11 @@ export function useWorkspace(
 ) {
   const [p, setProject] = useState(start.project)
   const [selected, setSelected] = useState(start.selected)
-  const [view, setView] = useState<View>('Сценарий')
+  const [view, setViewState] = useState<View>(viewFromHash)
+  function setView(next: View) {
+    setViewState(next)
+    writeViewHash(next)
+  }
   const [modal, show] = useState<Modal>()
   const [drawer, side] = useState<'left' | 'right'>()
   const [focused, focus] = useState(false)
@@ -76,7 +98,8 @@ export function useWorkspace(
   }
   function go(s: Scene) {
     setSelected(s.id)
-    setView('Сценарий')
+    setViewState('Сценарий')
+    writeViewHash('Сценарий')
     side(undefined)
     show(undefined)
   }
@@ -91,7 +114,8 @@ export function useWorkspace(
     last.current = v ? { p: project, selected: id } : null
     setProject(project)
     setSelected(id)
-    setView('Сценарий')
+    setViewState('Сценарий')
+    writeViewHash('Сценарий')
     show(undefined)
     note(false)
     side(undefined)
@@ -156,6 +180,12 @@ export function useWorkspace(
     const t = setTimeout(() => say(''), 4000)
     return () => clearTimeout(t)
   }, [toast])
+  useEffect(() => {
+    const sync = () => setViewState(viewFromHash())
+    window.addEventListener('hashchange', sync)
+    if (!location.hash) writeViewHash(view)
+    return () => window.removeEventListener('hashchange', sync)
+  }, [])
   function leave(action: () => void) {
     if (busy) {
       say('Идёт сохранение. Повторите через секунду.')

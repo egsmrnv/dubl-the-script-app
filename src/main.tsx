@@ -6,11 +6,8 @@ import {
   Layers,
   ChevronDown,
   FileText,
-  Folder,
-  CheckCircle2,
   Upload,
   Download,
-  Check,
   Plus,
   Settings,
   FolderOpen,
@@ -23,7 +20,7 @@ import {
 import 'prosemirror-view/style/prosemirror.css'
 import './style.css'
 import { demo } from './domain/demo'
-import { plain, type Project } from './domain/model'
+import { type Project } from './domain/model'
 import { Pages, Preview, saveWord } from './ui/Pages'
 import { screenplay, csv, rundown } from './domain/export'
 import { openProject, download, backup } from './io'
@@ -34,7 +31,7 @@ import { Script } from './ui/Script'
 import { Resources, Review } from './ui/Reports'
 import { Dialogs } from './ui/Dialogs'
 
-const tabs = { Сценарий: FileText, Ресурсы: Folder, Проверка: CheckCircle2 }
+const tabs: View[] = ['Сценарий', 'Ресурсы', 'Проверка']
 function Header() {
   const { p, data, setView, view, show, side, focus } = useDesk()
   return (
@@ -86,26 +83,22 @@ function Header() {
         </button>
       </Menu>
       <nav>
-        {(Object.keys(tabs) as View[]).map((tab) => {
-          const Symbol = tabs[tab]
-          return (
-            <button
-              key={tab}
-              aria-current={view === tab}
-              onClick={() => {
-                setView(tab)
-                side(undefined)
-                focus(false)
-              }}
-            >
-              <Symbol />
-              {tab}
-              {tab === 'Проверка' && !!data.issues.length && (
-                <span className="badge">{data.issues.length}</span>
-              )}
-            </button>
-          )
-        })}
+        {tabs.map((tab) => (
+          <button
+            key={tab}
+            aria-current={view === tab}
+            onClick={() => {
+              setView(tab)
+              side(undefined)
+              focus(false)
+            }}
+          >
+            {tab}
+            {tab === 'Проверка' && !!data.issues.length && (
+              <span className="badge">{data.issues.length}</span>
+            )}
+          </button>
+        ))}
       </nav>
       <div className="file-actions">
         <button className="outline-btn" aria-label="Импорт" title="Импорт" onClick={() => show('Импорт')}>
@@ -145,7 +138,7 @@ function Header() {
           </button>
           <button onClick={() => window.print()}>
             <Printer />
-            Печать / PDF
+            Печать PDF
           </button>
           <button onClick={() => download(p.title + '.csv', csv(data), 'text/csv')}>
             <FileSpreadsheet />
@@ -204,12 +197,6 @@ function App({
     }
   }, [])
   const current = view === 'Сценарий'
-  const words = !current
-    ? w.data.totalWords
-    : scene.blocks
-        .map(plain)
-        .join(' ')
-        .match(/[\p{L}\d]+(?:[-’'][\p{L}\d]+)*/gu)?.length || 0
   return (
     <Context.Provider value={w}>
       <div className={'app' + (focused ? ' focus' : '')}>
@@ -237,14 +224,13 @@ function App({
               Отменить правку
             </button>
           )}
-          <span>
-            {!error && <Check />}
-            {error ? 'Не сохранено' : busy ? 'Сохранение…' : 'Сохранено'}
-          </span>
-          <i />
-          {current ? 'Сцена: ' + (index + 1) + ' из ' + p.scenes.length : 'Сцен: ' + p.scenes.length}
-          <i />
-          Слов: {words}
+          <span>{error ? 'Не сохранено' : busy ? 'Сохранение…' : 'Сохранено'}</span>
+          {current && (
+            <>
+              <i />
+              Сцена {index + 1} из {p.scenes.length}
+            </>
+          )}
         </footer>
         {modal === 'Предпросмотр' ? (
           <Preview working={workingPreview} setWorking={setWorkingPreview} />

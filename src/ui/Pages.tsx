@@ -127,7 +127,7 @@ export function Preview({
             onChange={(e) => setWorking(e.target.value === 'working')}
           >
             <option value="literary">Литературная</option>
-            <option value="working">Рабочая · номера сцен и СД</option>
+            <option value="working">Рабочая, с номерами сцен и СД</option>
           </select>
         </label>
       </div>

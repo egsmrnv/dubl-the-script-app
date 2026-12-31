@@ -92,7 +92,7 @@ function decor(hidden: string[], enabled: boolean) {
           ranges.push(
             Decoration.inline(pos + 1 + h.start, pos + 1 + h.end, {
               class: 'mention',
-              title: h.cat + ' · ' + h.name,
+              title: h.cat + ', ' + h.name,
               'data-cat': h.cat,
             }),
           )
