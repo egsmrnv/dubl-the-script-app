@@ -1,3 +1,4 @@
+import { loadLexicon } from './lexicon'
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
@@ -134,6 +135,14 @@ function Header() {
             <FileText />
             Сценарий TXT
           </button>
+          <button onClick={() => saveWord(p, true)}>
+            <Download />
+            Рабочий сценарий DOCX
+          </button>
+          <button onClick={() => download(p.title + ' — рабочий сценарий.txt', screenplay(p, true))}>
+            <FileText />
+            Рабочий сценарий TXT
+          </button>
           <button onClick={() => window.print()}>
             <Printer />
             Печать / PDF
@@ -180,6 +189,10 @@ function App({
     return () => window.removeEventListener('keydown', escape)
   }, [drawer, modal, side, focus])
   const [printing, print] = useState(false)
+  const [workingPreview, setWorkingPreview] = useState(false)
+  useEffect(() => {
+    if (modal !== 'Предпросмотр') setWorkingPreview(false)
+  }, [modal])
   useEffect(() => {
     const before = () => flushSync(() => print(true))
     const after = () => print(false)
@@ -233,7 +246,11 @@ function App({
           <i />
           Слов: {words}
         </footer>
-        {modal === 'Предпросмотр' ? <Preview /> : modal && <Dialogs key={modal} />}
+        {modal === 'Предпросмотр' ? (
+          <Preview working={workingPreview} setWorking={setWorkingPreview} />
+        ) : (
+          modal && <Dialogs key={modal} />
+        )}
         {toast && (
           <div className="toast" role="status">
             {toast}
@@ -242,16 +259,30 @@ function App({
       </div>
       {printing && (
         <div className="print">
-          <Pages project={p} />
+          <Pages project={p} working={modal === 'Предпросмотр' && workingPreview} />
         </div>
       )}
     </Context.Provider>
   )
 }
 const root = createRoot(document.getElementById('root')!)
-openProject()
-  .then((start) => root.render(<App start={start} />))
-  .catch(() => {
-    const project = demo()
-    root.render(<App start={{ project, selected: project.scenes[2].id, version: '' }} failure />)
-  })
+async function startWorkspace() {
+  try {
+    const [, start] = await Promise.all([loadLexicon(), openProject().catch(() => null)])
+    if (start) root.render(<App start={start} />)
+    else {
+      const project = demo()
+      root.render(<App start={{ project, selected: project.scenes[2].id, version: '' }} failure />)
+    }
+  } catch {
+    root.render(
+      <p role="alert">
+        Не удалось открыть русский словарь.{' '}
+        <button className="link" onClick={startWorkspace}>
+          Повторить
+        </button>
+      </p>,
+    )
+  }
+}
+void startWorkspace()

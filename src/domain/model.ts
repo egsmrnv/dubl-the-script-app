@@ -142,5 +142,12 @@ export function heading(s: Scene, notation: Project['notation'] = 'ru') {
   const tag = code(s, notation)
   return [tag && tag + '.', s.location.trim(), s.time.trim()].filter(Boolean).join(' ').toUpperCase()
 }
+// Production view of the same scene. The literary heading ends at time of day.
+export function workingHeading(s: Scene, notation: Project['notation'] = 'ru', numbered = false) {
+  const slug = heading(s, notation)
+  return [numbered && s.number ? s.number + '.' : '', slug, s.storyDay ? '[СД ' + s.storyDay + ']' : '']
+    .filter(Boolean)
+    .join(' ')
+}
 export const numberFor = (p: Project) =>
   String(Math.max(0, ...p.scenes.map((s) => Number(s.number.match(/^\d{1,8}/)?.[0] || 0))) + 1)

@@ -18,6 +18,8 @@
 | Подтверждение версий | [Pro Git, Signing Your Work](https://git-scm.com/book/en/v2/Git-Tools-Signing-Your-Work) | Подпись коммита и проверка подписи релизного тега |
 | Резервные копии кода | [Git Bundle](https://git-scm.com/docs/git-bundle) | Проверка полноты и восстановление истории разработки |
 
+Морфология русского языка — [OpenCorpora и данные pymorphy3-dicts-ru](../../public/lexicon/README.md). Обзор архитектуры редактора Story Architect приведён в [технической заметке](starc-review.md).
+
 ## Собственные примеры
 
 - [Сценарные дни](../../examples/story-days.txt) проверяют локальное исключение из раздела и исправления в нескольких строках.

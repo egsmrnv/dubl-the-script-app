@@ -24,7 +24,11 @@ test('Образец кино — проверка представлений и
   const pair = result.issues.find((i) => i.pair)!.pair!
   project.decisions.push({ ...pair, chosen: pair.a })
   assert.match(screenplay(project), /ЕГОР СМИРНОВ\n\(за кадром\)/)
-  assert.equal(analyse(project).records.length, 8)
+  assert.deepEqual(
+    result.records.filter((r) => r.name === 'Стол').map((r) => r.scenes[0].number),
+    ['13'],
+  )
+  assert.equal(analyse(project).records.length, 9)
 })
 
 test('Образец ТВ — служебные подписи не становятся персонажами', () => {

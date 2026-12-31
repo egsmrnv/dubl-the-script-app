@@ -15,15 +15,28 @@ const segment = `Вдоль пустой платформы медленно д�
 Видишь свет в окне? Там ещё работает касса. Спросим у них.
 
 Ветер срывает с крыши старую газету. Слышен гром. Егор кладёт телефон в карман куртки. За окном проезжает автобус.`
+const varied = process.argv.includes('--varied')
+const descriptions = ['пустой', 'заснеженной', 'мокрой', 'тихой', 'открытой', 'новой', 'узкой', 'знакомой']
+const actions = ['открывает', 'поднимает', 'ставит', 'проверяет', 'закрывает', 'роняет', 'берёт', 'достаёт']
+const subjects = ['Анна', 'Соседка', 'Девушка', 'Тётушка', 'Гостья', 'Попутчица', 'Подруга', 'Старушка']
+const objects = ['газету', 'квитанцию', 'этикетку', 'записку', 'афишу', 'открытку', 'упаковку', 'листовку']
+function passage(n: number) {
+  if (!varied) return segment
+  return segment
+    .replace('Вдоль пустой платформы', 'Вдоль ' + descriptions[n % 8] + ' платформы №' + (n + 1))
+    .replace('Анна открывает', subjects[Math.floor(n / 8) % 8] + ' ' + actions[Math.floor(n / 64) % 8])
+    .replace('старую газету', 'старую ' + objects[n % 8] + ' с цифрой ' + (n + 1))
+}
 const source = Array.from(
   { length: count },
   (_, i) => `${i + 1}. ${i % 3 === 0 ? 'EXT.' : 'НАТ.'} СТАНЦИЯ ${(i % 67) + 1} — УТРО
 
 АННА и ЕГОР СМИРНОВ идут к остановке. У ограды стоит велосипед.
 
-${[segment, segment, segment, segment].join('\n\n')}`,
+${Array.from({ length: 4 }, (_, j) => passage(i * 4 + j)).join('\n\n')}`,
 ).join('\n\n')
-if (process.argv[3]) writeFileSync(process.argv[3], source)
+const path = process.argv.slice(3).find((arg) => !arg.startsWith('--'))
+if (path) writeFileSync(path, source)
 function run() {
   const start = performance.now()
   const project = parse(source, 'Большой проект')
@@ -48,6 +61,7 @@ function run() {
   }
   times.sort((a, b) => a - b)
   return {
+    varied,
     scenes: count,
     chars: source.length,
     blocks: project.scenes.reduce((n, s) => n + s.blocks.length, 0),

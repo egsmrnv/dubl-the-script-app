@@ -1,4 +1,4 @@
-import { heading, plain, type Project } from './model.ts'
+import { heading, workingHeading, plain, type Project } from './model.ts'
 import { speaker, suffixOf } from './parser.ts'
 import { remark, unwrap } from './typography.ts'
 import { canonical } from './resources.ts'
@@ -41,7 +41,7 @@ const clean = (s: string) =>
     .replace(/\u00ad/g, '')
     .trim()
     .replace(/\s+/g, ' ')
-export function paragraphs(p: Project) {
+export function paragraphs(p: Project, working = false) {
   const body: Paragraph[] = []
   function add(kind: Style, text: string) {
     const previous = body.at(-1)?.kind
@@ -50,7 +50,7 @@ export function paragraphs(p: Project) {
     body.push({ kind, text, gap: previous && !inSpeech ? 1 : 0 })
   }
   for (const scene of p.scenes) {
-    const slug = heading(scene)
+    const slug = working ? workingHeading(scene, 'ru', true) : heading(scene)
     if (slug) add('heading', clean(slug))
     for (const b of scene.blocks) {
       const text = clean(plain(b))
@@ -221,14 +221,14 @@ export function paginate(blocks: Paragraph[]) {
   }
   return pages
 }
-export function layoutWarnings(p: Project) {
+export function layoutWarnings(p: Project, working = false) {
   const warnings: string[] = []
   if (!p.cover.author.trim() || !p.cover.basis.trim() || !p.cover.contacts.trim())
     warnings.push('На титульном листе не заполнены автор, источник или контакты.')
   const title = rows(coverParagraphs(p))
   if (size(title) > capacity || size(title.filter((r) => r.kind !== 'contacts')) >= 38)
     warnings.push('Сократите сведения на титульном листе. Они не помещаются в отведённые строки.')
-  const blocks = paragraphs(p)
+  const blocks = paragraphs(p, working)
   if (
     [...coverParagraphs(p), ...blocks].some((b) =>
       wrap(b.text, b.kind).some((l) => l.length > columns(b.kind)),

@@ -1,3 +1,4 @@
+import { nounOptions, sceneNouns } from '../domain/dictionary'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { X, Trash2, FileText, Upload, ArrowRight } from 'lucide-react'
 import {
@@ -468,6 +469,8 @@ function EditItem({ fresh }: { fresh: boolean }) {
   const source = !fresh && mark ? items.find((i) => itemKey(i) === itemKey(mark)) : undefined
   const [name, rename] = useState(source?.name || '')
   const [cat, choose] = useState<Category>(source?.cat || 'Реквизит')
+  const nouns = useMemo(() => (fresh ? sceneNouns(scene.blocks, items) : []), [fresh, scene.blocks, items])
+  const options = cat === 'Персонажи' ? [] : nounOptions(name)
   function apply(drop: boolean) {
     const item = { name: name.trim(), cat }
     const hidden = new Set(scene.hidden)
@@ -501,6 +504,32 @@ function EditItem({ fresh }: { fresh: boolean }) {
         Название
         <input autoFocus value={name} onChange={(e) => rename(e.target.value)} required />
       </label>
+      {nouns.length > 0 && cat !== 'Персонажи' && (
+        <label>
+          Слова из действия
+          <select value="" onChange={(e) => rename(e.target.value)}>
+            <option value="" disabled>
+              Выбрать из текста сцены
+            </option>
+            {nouns.map((n) => (
+              <option key={n.name} value={n.name}>
+                {n.name}
+                {n.form.toLowerCase() === n.name.toLowerCase() ? '' : ' · ' + n.form}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {!!options.length && (
+        <small>
+          Начальная форма{' '}
+          {options.map((option) => (
+            <button className="link" type="button" key={option} onClick={() => rename(option)}>
+              {option}
+            </button>
+          ))}
+        </small>
+      )}
       <label>
         Категория
         <select aria-label="Категория" value={cat} onChange={(e) => choose(e.target.value as Category)}>
@@ -638,12 +667,13 @@ export function Dialogs() {
           <div className="fields">
             <p>
               Оформление по пособию Ольги Смирновой «Формат разметки сценария». Титульный лист и
-              предварительный просмотр доступны в редакторе. Номера сцен видны только в рабочих панелях и
-              ведомости.
+              предварительный просмотр доступны в редакторе. Номера сцен и сценарные дни доступны в рабочей
+              версии документа и ведомости.
             </p>
             <p>
               Сценарный день (СД) задаётся в свойствах сцены. Кнопка календаря над списком позволяет заполнить
-              диапазон. Обозначения НАТ. / ИНТ. или EXT. / INT. для редактора выбираются в настройках.
+              диапазон. В заголовке листа появится [СД 3] для третьего дня. Обозначения НАТ. / ИНТ. или EXT. /
+              INT. для редактора выбираются в настройках.
             </p>
             <p>
               Нажмите на заголовок листа, чтобы исправить место, время или номер. Перетащите сцену в списке

@@ -210,3 +210,24 @@ test('Длинное предложение переносится целико�
     text,
   )
 })
+
+test('Рабочий документ выводит заданные дни и номера, литературный следует пособию', () => {
+  const p = parse(
+    '12А. НАТ. ПОРТ УТРО [СД 2]\nМимо идёт АННА.\n\n13. ИНТ. КАЮТА ДЕНЬ\nТишина.\n\n14. НАТ. ПОРТ ВЕЧЕР [СД 12Б]\nАННА уходит.',
+    'Дни',
+  )
+  const original = p.source
+  const working = screenplay(p, true)
+  assert.match(working, /12А\. НАТ\. ПОРТ УТРО \[СД 2\]/u)
+  assert.match(working, /13\. ИНТ\. КАЮТА ДЕНЬ\n/u)
+  const restored = parse(working, p.title)
+  assert.deepEqual(
+    restored.scenes.map((s) => [s.number, s.storyDay]),
+    p.scenes.map((s) => [s.number, s.storyDay]),
+  )
+  assert.doesNotMatch(screenplay(p), /\[СД|12А\./u)
+  const xml = strFromU8(unzipSync(word(p, true))['word/document.xml'])
+  assert.match(xml, /14\. НАТ\. ПОРТ ВЕЧЕР \[СД 12Б\]/u)
+  assert.doesNotMatch(strFromU8(unzipSync(word(p))['word/document.xml']), /\[СД/u)
+  assert.equal(p.source, original)
+})

@@ -45,11 +45,11 @@ function links(entries: Record<string, string>) {
     .map(([rel, target]) => `<Relationship Id="${rel}" Type="${R}/${rel}" Target="${target}"/>`)
     .join('')}</Relationships>`
 }
-export function word(p: Project) {
+export function word(p: Project, working = false) {
   const cover = coverParagraphs(p)
   const body =
     cover.map((b, i) => paragraph(b, i === cover.length - 1)).join('') +
-    paragraphs(p)
+    paragraphs(p, working)
       .map((b) => paragraph(b))
       .join('')
   const files: Record<string, string> = {

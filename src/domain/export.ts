@@ -2,8 +2,8 @@ import { paragraphs } from './layout.ts'
 import { type Project } from './model.ts'
 import { rendered, type Analysis } from './resources.ts'
 
-export function screenplay(p: Project) {
-  return paragraphs(p)
+export function screenplay(p: Project, working = false) {
+  return paragraphs(p, working)
     .map((b) => '\n'.repeat(b.gap) + b.text)
     .join('\n')
 }

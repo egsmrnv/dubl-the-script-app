@@ -175,7 +175,11 @@ test('Словарь и явные перечни ресурсов дают пр
   assert.equal(items.find((i) => i.name === 'синяя фуражка')?.cat, 'Костюмы')
   assert.ok(items.every((i) => i.evidence && i.line && !i.manual))
   assert.ok(!items.some((i) => i.name === 'Телефон' || i.name === 'Реквизит'))
-  assert.deepEqual(scan('Котлета, телефонный, лодочник, дымка.'), [])
+  assert.deepEqual(
+    scan('Котлета, телефонный, лодочник, дымка.').map((i) => i.name),
+    ['Котлета', 'Дымка'],
+  )
+  assert.deepEqual(scan('Котлован, телефонный, лодочник, дымоход.'), [])
   const boat = items.find((i) => i.name === 'Лодка')!
   p.scenes[0].hidden = [itemKey(boat)]
   assert.ok(!analyse(p).records.some((i) => i.name === 'Лодка'))

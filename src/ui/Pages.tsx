@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { memo, useMemo, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Printer, X, Download } from 'lucide-react'
 import {
   coverParagraphs,
@@ -15,11 +15,11 @@ import { download } from '../io'
 import { useDesk } from './state'
 import { Icon } from './Controls'
 
-export async function saveWord(p: Project) {
+export async function saveWord(p: Project, working = false) {
   const { word } = await import('../domain/word')
   download(
-    p.title + '.docx',
-    new Blob([Uint8Array.from(word(p))]),
+    p.title + (working ? ' — рабочий сценарий' : '') + '.docx',
+    new Blob([Uint8Array.from(word(p, working))]),
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   )
 }
@@ -62,17 +62,29 @@ function Sheet({ lines, number }: { lines: PageRow[]; number?: number }) {
     </article>
   )
 }
-export function Pages({ project }: { project: Project }) {
+export const Pages = memo(function Pages({
+  project,
+  working = false,
+}: {
+  project: Project
+  working?: boolean
+}) {
   return (
     <>
       <Sheet lines={rows(coverParagraphs(project))} />
-      {paginate(paragraphs(project)).map((lines, i) => (
+      {paginate(paragraphs(project, working)).map((lines, i) => (
         <Sheet key={i} lines={lines} number={i + 1} />
       ))}
     </>
   )
-}
-export function Preview() {
+})
+export function Preview({
+  working,
+  setWorking,
+}: {
+  working: boolean
+  setWorking: (working: boolean) => void
+}) {
   const { p, show, data } = useDesk()
   const ref = useRef<HTMLDialogElement>(null)
   const canvas = useRef<HTMLDivElement>(null)
@@ -90,14 +102,14 @@ export function Preview() {
       dialog.close()
     }
   }, [])
-  const warnings = layoutWarnings(p)
+  const warnings = useMemo(() => layoutWarnings(p, working), [p, working])
   return (
     <dialog ref={ref} className="preview" aria-label="Предпросмотр" onCancel={() => show(undefined)}>
       <div className="preview-actions">
         <button className="link" onClick={() => show('Титульный лист')}>
           Титульный лист
         </button>
-        <button className="outline-btn" onClick={() => saveWord(p)}>
+        <button className="outline-btn" onClick={() => saveWord(p, working)}>
           <Download />
           DOCX
         </button>
@@ -106,6 +118,18 @@ export function Preview() {
           Печать
         </button>
         <Icon label="Закрыть" icon={X} onClick={() => show(undefined)} />
+      </div>
+      <div className="preview-mode">
+        <label>
+          Версия документа
+          <select
+            value={working ? 'working' : 'literary'}
+            onChange={(e) => setWorking(e.target.value === 'working')}
+          >
+            <option value="literary">Литературная</option>
+            <option value="working">Рабочая · номера сцен и СД</option>
+          </select>
+        </label>
       </div>
       {(warnings.length > 0 || data.issues.length > 0) && (
         <div className="preview-notice">
@@ -117,7 +141,7 @@ export function Preview() {
       )}
       <div className="preview-canvas" ref={canvas}>
         <div style={{ zoom: scale } as CSSProperties}>
-          <Pages project={p} />
+          <Pages project={p} working={working} />
         </div>
       </div>
     </dialog>

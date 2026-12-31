@@ -1,3 +1,4 @@
+import { lexiconBytes } from '../lexicon'
 import { useEffect, useMemo, useState } from 'react'
 import type { Project } from '../domain/model'
 import { parse } from '../domain/parser'
@@ -32,7 +33,7 @@ export function useImport(source: string, saved?: Project) {
           worker?.terminate()
         }
         worker.onerror = failed
-        worker.postMessage(source)
+        worker.postMessage({ source, bytes: lexiconBytes })
       } catch {
         failed()
       }

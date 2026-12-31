@@ -438,7 +438,8 @@ aside,
     0 2px 2px #18232a12,
     0 3px 20px #263f5218;
   flex: 1;
-  padding: min(11.905cqw, 25mm) min(11.905cqw, 25mm) min(5.952cqw, 12.5mm) min(17.857cqw, 37.5mm);
+  padding: min(11.905cqw, 25mm) min(var(--paper-right), var(--paper-right-mm)) min(5.952cqw, 12.5mm)
+    min(var(--paper-left), var(--paper-left-mm));
   color: #101417;
   font:
     normal calc(12pt * var(--zoom))/1.1333333 'Courier New',
@@ -473,16 +474,17 @@ aside,
   min-height: 1.1333333em;
 }
 .ProseMirror p[data-kind='cue'] {
-  margin-left: 45.762712%;
+  margin-left: var(--cue-indent);
+  text-align: left;
   text-transform: uppercase;
 }
 .ProseMirror p[data-kind='aside'] {
-  margin-left: 37.288136%;
-  margin-right: 30.508475%;
+  margin-left: var(--aside-left);
+  margin-right: var(--aside-right);
 }
 .ProseMirror p[data-kind='dialogue'] {
-  margin-left: 25.423729%;
-  margin-right: 25.423729%;
+  margin-left: var(--dialogue-left);
+  margin-right: var(--dialogue-right);
 }
 .ProseMirror
   :is([data-kind='cue'], [data-kind='aside'], [data-kind='dialogue'])
@@ -664,9 +666,6 @@ footer svg {
   .inspector .bar {
     gap: 1.4em;
   }
-  .paper {
-    padding: 7% 7% 7% 9%;
-  }
   .tools i {
     margin: 0 0.45em;
   }
@@ -844,7 +843,7 @@ footer svg {
   }
   .paper {
     font-size: calc(16px * var(--zoom));
-    padding: 28px 5.2%;
+    padding-block: 28px;
   }
   .file-actions .solid svg:only-child,
   .file-actions .solid svg:first-child {
@@ -920,6 +919,22 @@ footer svg {
 }
 .preview-actions .link {
   margin-right: auto;
+}
+.preview-mode {
+  background: white;
+  padding: 8px 15px;
+  border-bottom: 1px solid var(--line);
+}
+.preview-mode label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.preview-mode select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px;
 }
 .preview-notice {
   font-size: 0.92em;

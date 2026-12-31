@@ -604,3 +604,13 @@ limitations under the License.
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+--- OpenCorpora, редакция 417150 ---
+
+Русские морфологические данные из pymorphy3-dicts-ru 2.4.417150.4580142.
+Авторы: участники OpenCorpora, https://opencorpora.org/
+Пакет: Danylo Halaiko, https://pypi.org/project/pymorphy3-dicts-ru/2.4.417150.4580142/
+Преобразованный файл lexicon/ru.bin: CC BY-SA 3.0 Unported.
+Условия: https://creativecommons.org/licenses/by-sa/3.0/legalcode
+Изменения: граф слов, сокращённые грамматические признаки и правила лемматизации.
+Подробности: lexicon/README.md и lexicon/manifest.json.

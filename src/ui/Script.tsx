@@ -17,7 +17,7 @@ import {
   FileText,
 } from 'lucide-react'
 import {
-  heading,
+  workingHeading,
   kinds,
   itemKey,
   newScene,
@@ -27,6 +27,7 @@ import {
   type Block,
   type Kind,
 } from '../domain/model'
+import { page, indents, width } from '../domain/layout'
 import { readBlocks, readHeading } from '../domain/parser'
 import { scan } from '../domain/resources'
 import { Icon } from './Controls'
@@ -231,9 +232,25 @@ export function Script() {
         />
       </div>
       <div className="desk">
-        <article className="paper" style={{ '--zoom': zoom / 100 } as CSSProperties}>
+        <article
+          className="paper"
+          style={
+            {
+              '--zoom': zoom / 100,
+              '--paper-left': `${(100 * page.left) / page.width}cqw`,
+              '--paper-right': `${(100 * page.right) / page.width}cqw`,
+              '--paper-left-mm': page.left + 'mm',
+              '--paper-right-mm': page.right + 'mm',
+              '--cue-indent': (100 * indents.cue[0]) / width + '%',
+              '--aside-left': (100 * indents.aside[0]) / width + '%',
+              '--aside-right': (100 * indents.aside[1]) / width + '%',
+              '--dialogue-left': (100 * indents.dialogue[0]) / width + '%',
+              '--dialogue-right': (100 * indents.dialogue[1]) / width + '%',
+            } as CSSProperties
+          }
+        >
           <button className="slug" title="Изменить заголовок" onClick={() => show('Сцена')}>
-            {heading(scene, p.notation)}
+            {workingHeading(scene, p.notation)}
             {!scene.location && ' УКАЖИТЕ МЕСТО'}
           </button>
           <div

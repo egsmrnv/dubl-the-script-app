@@ -14,7 +14,7 @@ import {
 } from './model.ts'
 import { speaker, suffixOf } from './parser.ts'
 
-import { scan, declaredItems } from './dictionary.ts'
+import { scan, declaredItems, simpleText } from './dictionary.ts'
 import { remark, unwrap } from './typography.ts'
 import { extractDay } from './days.ts'
 export { scan } from './dictionary.ts'
@@ -74,7 +74,45 @@ function changeText(s: Scene, index: number, after: Block[], format: boolean): R
     format,
   }
 }
-function inspect(s: Scene): Facts {
+// Compile both alphabets once. Restrict to Cyrillic/Latin only after the whole
+// paragraph has passed simpleText, so a Unicode letter never becomes a boundary.
+function namePatterns(upper: string, lower: string, flags: string, letters = upper + lower) {
+  const letter = `[${letters}]`
+  const alphanumeric = `[${letters}\\d]`
+  const capital = `[${upper}]`
+  const part = `${capital}[${lower}]+`
+  const name = `${part}(?:-${part})?`
+  return {
+    caps: new RegExp(
+      `(?<!${alphanumeric})${capital}{2,}(?:[ -]${capital}{2,}){0,3}(?!${alphanumeric})`,
+      flags,
+    ),
+    pair: new RegExp(`(?<!${letter})(?=(${name}\\s+${name})(?!${letter}))`, flags),
+    single: new RegExp(`(?<!${letter})${name}(?!${letter})`, flags),
+  }
+}
+const simpleNames = namePatterns('А-ЯЁA-Z', 'а-яёa-z', 'g')
+const unicodeNames = namePatterns('\\p{Lu}', '\\p{Ll}', 'gu', '\\p{L}')
+// Share the lexical pass for identical action text only within one batch.
+// Evidence, line numbers and decisions still belong to their respective scenes.
+function readAction(text: string) {
+  const patterns = simpleText(text) ? simpleNames : unicodeNames
+  const hits = scan(text)
+  const items = hits.map(({ cat, name }) => ({ cat, name }))
+  let hit = 0
+  const mentions: Pick<Mention, 'kind' | 'start' | 'name'>[] = []
+  const mention = (name: string, kind: Mention['kind'], start: number) => mentions.push({ name, kind, start })
+  // Only a corroborated name becomes a character when written in mixed case.
+  for (const m of text.matchAll(patterns.caps)) {
+    while (hit < hits.length && hits[hit].end <= m.index) hit++
+    if (!ignore.test(m[0]) && (hit === hits.length || hits[hit].start >= m.index + m[0].length))
+      mention(m[0], 'caps', m.index)
+  }
+  for (const m of text.matchAll(patterns.pair)) mention(m[1], 'pair', m.index)
+  for (const m of text.matchAll(patterns.single)) mention(m[0], 'single', m.index)
+  return { items, mentions }
+}
+function inspect(s: Scene, actions: Map<string, ReturnType<typeof readAction>>): Facts {
   const stored = cache.get(s.blocks)
   if (stored) return stored
   const facts: Facts = {
@@ -175,23 +213,20 @@ function inspect(s: Scene): Facts {
       for (const item of declared) add(item)
       continue
     }
-    for (const h of scan(text)) add({ cat: h.cat, name: h.name })
-    // Only a corroborated name becomes a character when written in mixed case.
-    for (const m of text.matchAll(/(?<![\p{L}\d])\p{Lu}{2,}(?:[ -]\p{Lu}{2,}){0,3}(?![\p{L}\d])/gu)) {
-      if (!ignore.test(m[0]) && !scan(m[0]).length) mention(m[0], 'caps', m.index)
+    let action = actions.get(text)
+    if (!action) {
+      action = readAction(text)
+      if (text.length <= 1024 && actions.size < 2048) actions.set(text, action)
     }
-    for (const m of text.matchAll(
-      /(?<!\p{L})(?=(\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?\s+\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?)(?!\p{L}))/gu,
-    ))
-      mention(m[1], 'pair', m.index)
-    for (const m of text.matchAll(/(?<!\p{L})\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?(?!\p{L})/gu))
-      mention(m[0], 'single', m.index)
+    for (const item of action.items) add(item)
+    for (const m of action.mentions) mention(m.name, m.kind, m.start)
   }
   cache.set(s.blocks, facts)
   return facts
 }
 export function prepare(project: Project) {
-  return project.scenes.map(inspect)
+  const actions = new Map<string, ReturnType<typeof readAction>>()
+  return project.scenes.map((s) => inspect(s, actions))
 }
 export function seed(project: Project, facts: Facts[]) {
   project.scenes.forEach((s, i) => cache.set(s.blocks, facts[i]))
@@ -206,10 +241,11 @@ function matchesHeading(s: Scene) {
   if (!time || !cleaned.endsWith(' ' + time)) return false
   return cleaned.slice(0, -time.length).replace(/ [-–—] $/u, ' ') + time === slug
 }
-const validSlug = new WeakMap<Scene, boolean>()
-function checkHeading(scene: Scene, issues: Issue[], numbers: Set<string>) {
+function inspectHeading(scene: Scene) {
+  const { raw, number, place, location, time, dayConflict, confirmed, line } = scene
+  const issues: Issue[] = []
   function add(title: string, detail: string, normalize = false) {
-    issues.push({ scene, title, detail, line: scene.line, normalize })
+    issues.push({ scene, title, detail, line, normalize })
   }
   const missing = [
     !scene.number.trim() && 'номер',
@@ -246,17 +282,52 @@ function checkHeading(scene: Scene, issues: Issue[], numbers: Set<string>) {
     scene.raw &&
     !scene.confirmed
   ) {
-    let ok = validSlug.get(scene)
-    if (ok === undefined) {
-      ok = matchesHeading(scene)
-      validSlug.set(scene, ok)
-    }
-    if (!ok) add('Формат заголовка', scene.raw + ' → ' + heading(scene), true)
+    if (!matchesHeading(scene)) add('Формат заголовка', scene.raw + ' → ' + heading(scene), true)
   }
-  const number = key(scene.number)
-  if (number && numbers.has(number))
-    add('Повтор номера', 'Номер ' + scene.number + ' уже занят. Назначьте свободный номер.')
-  numbers.add(number)
+  return {
+    raw,
+    number,
+    place,
+    location,
+    time,
+    dayConflict,
+    confirmed,
+    line,
+    issues,
+    numberKey: key(number),
+    locationKey: 'location|' + key(location),
+  }
+}
+// Duplicate numbers depend on order. Check them on every pass even when the
+// individual heading and all its diagnostics are unchanged.
+const headings = new WeakMap<Scene, ReturnType<typeof inspectHeading>>()
+function checkHeading(scene: Scene, issues: Issue[], numbers: Set<string>) {
+  let h = headings.get(scene)
+  if (
+    !h ||
+    h.raw !== scene.raw ||
+    h.number !== scene.number ||
+    h.place !== scene.place ||
+    h.location !== scene.location ||
+    h.time !== scene.time ||
+    h.dayConflict !== scene.dayConflict ||
+    h.confirmed !== scene.confirmed ||
+    h.line !== scene.line
+  ) {
+    h = inspectHeading(scene)
+    headings.set(scene, h)
+  }
+  for (const issue of h.issues) issues.push(issue)
+  if (h.numberKey && numbers.has(h.numberKey))
+    issues.push({
+      scene,
+      title: 'Повтор номера',
+      detail: 'Номер ' + scene.number + ' уже занят. Назначьте свободный номер.',
+      line: scene.line,
+      normalize: false,
+    })
+  numbers.add(h.numberKey)
+  return h.locationKey
 }
 const decisionsCache = new WeakMap<
   Decision[],
@@ -284,6 +355,28 @@ function decisionIndex(ds: Decision[]) {
   decisionsCache.set(ds, value)
   return value
 }
+// A cue or a reversed name in another scene may validate a mention here.
+// The alias map is immutable per decision revision. Invalidate all automatic
+// assignments if either set of supporting names changes. Manual overrides never
+// enter this cache. Questions about first appearances always follow scene order.
+type Assignments = {
+  cues: Set<string>
+  pairs: Set<string>
+  scenes: WeakMap<Facts, Map<string, Found>>
+}
+const assignments = new WeakMap<Map<string, string>, Assignments>()
+function sameNames(a: Set<string>, b: Set<string>) {
+  if (a.size !== b.size) return false
+  for (const id of a) if (!b.has(id)) return false
+  return true
+}
+function assignmentCache(aliases: Map<string, string>, cues: Set<string>, pairs: Set<string>) {
+  const last = assignments.get(aliases)
+  if (last && sameNames(last.cues, cues) && sameNames(last.pairs, pairs)) return last.scenes
+  const scenes = new WeakMap<Facts, Map<string, Found>>()
+  assignments.set(aliases, { cues, pairs, scenes })
+  return scenes
+}
 type RecordEntry = { cat: Category | 'Локации'; name: string; scenes: Scene[] }
 export function analyse(p: Project) {
   const facts = prepare(p)
@@ -304,20 +397,24 @@ export function analyse(p: Project) {
     for (const m of f.mentions) if (m.kind === 'caps') cues.add(m.id)
     for (const id of f.pairs) pairs.add(id)
   }
+  const automatic = assignmentCache(aliases, cues, pairs)
   for (const [index, scene] of p.scenes.entries()) {
     const f = facts[index]
-    checkHeading(scene, issues, numbers)
+    const locationId = checkHeading(scene, issues, numbers)
     for (const issue of f.problems) issues.push({ ...issue, scene })
-    const items = new Map<string, Found>()
-    const hidden = new Set(scene.hidden)
+    const useCache = scene.manual.length === 0 && scene.hidden.length === 0
+    const cached = useCache ? automatic.get(f) : undefined
+    const items = cached ?? new Map<string, Found>()
+    const hidden = scene.hidden.length ? new Set(scene.hidden) : undefined
     function add(id: string, item: Found) {
-      if (item.manual || (!hidden.has(id) && !items.has(id))) items.set(id, item)
+      if (item.manual || (!hidden?.has(id) && !items.has(id))) items.set(id, item)
     }
-    for (const [id, item] of f.items) {
-      const alias = item.cat === 'Персонажи' && aliases.get(key(item.name))
-      if (alias) add('Персонажи|' + key(alias), { ...item, name: alias })
-      else add(id, item)
-    }
+    if (!cached)
+      for (const [id, item] of f.items) {
+        const alias = item.cat === 'Персонажи' && aliases.get(key(item.name))
+        if (alias) add('Персонажи|' + key(alias), { ...item, name: alias })
+        else add(id, item)
+      }
     for (const m of f.mentions) {
       if (m.kind === 'single' && !cues.has(m.id)) continue
       if (m.kind === 'pair' && !cues.has(m.id) && !cues.has(m.reverse!) && !pairs.has(m.reverse!)) continue
@@ -358,6 +455,7 @@ export function analyse(p: Project) {
         if (m.kind === 'caps') introduced.add(id)
         else if (!candidates.has(id)) candidates.set(id, { m, s: scene })
       }
+      if (cached) continue
       const itemId = 'Персонажи|' + id
       if (!items.has(itemId))
         add(itemId, { cat: 'Персонажи', name, evidence: plain(block), manual: false, line: block.attrs.line })
@@ -366,15 +464,18 @@ export function analyse(p: Project) {
       const name = i.cat === 'Персонажи' ? aliases.get(key(i.name)) || i.name : i.name
       add(itemKey({ cat: i.cat, name }), { cat: i.cat, name, evidence: 'Добавлено вручную', manual: true })
     }
+    if (useCache && !cached) automatic.set(f, items)
     byScene.set(scene.id, [...items.values()])
     if (scene.location) {
-      const id = 'location|' + key(scene.location)
+      const id = locationId
       if (!records.has(id)) records.set(id, { cat: 'Локации', name: scene.location, scenes: [] })
       records.get(id)!.scenes.push(scene)
     }
     for (const [id, item] of items) {
-      if (!records.has(id)) {
-        records.set(id, { cat: item.cat, name: item.name, scenes: [] })
+      let record = records.get(id)
+      if (!record) {
+        record = { cat: item.cat, name: item.name, scenes: [] }
+        records.set(id, record)
         if (item.cat === 'Персонажи') {
           const parts = key(item.name).replaceAll('ё', 'е').split(' ')
           if (parts.length <= 3) {
@@ -393,7 +494,7 @@ export function analyse(p: Project) {
           }
         }
       }
-      records.get(id)!.scenes.push(scene)
+      record.scenes.push(scene)
     }
   }
   const flagged = new Set(issues.map((i) => i.scene.id))
