@@ -1,4 +1,4 @@
-import { places, plain, type Project, type Scene } from './model.ts'
+import { cats, places, plain, type Category, type Project, type Scene } from './model.ts'
 import { speaker } from './parser.ts'
 import { canonical, type Analysis } from './resources.ts'
 
@@ -35,15 +35,21 @@ export type PlanRow = {
   band: TimeBand
   speakers: string[]
   stunts: string[]
+  departments: Category[]
 }
 
 export function planRows(p: Project, data: Analysis): PlanRow[] {
-  return p.scenes.map((scene) => ({
-    scene,
-    band: timeBand(scene.time),
-    speakers: speakingCast(scene, p.decisions),
-    stunts: (data.byScene.get(scene.id) || []).filter((item) => item.cat === 'Каскадёры').map((item) => item.name),
-  }))
+  return p.scenes.map((scene) => {
+    const items = data.byScene.get(scene.id) || []
+    const present = new Set(items.map((item) => item.cat))
+    return {
+      scene,
+      band: timeBand(scene.time),
+      speakers: speakingCast(scene, p.decisions),
+      stunts: items.filter((item) => item.cat === 'Каскадёры').map((item) => item.name),
+      departments: cats.filter((cat) => present.has(cat)),
+    }
+  })
 }
 
 function countBy(rows: PlanRow[], test: (row: PlanRow) => boolean) {
@@ -71,5 +77,10 @@ export function planSummary(rows: PlanRow[]) {
       count: countBy(rows, (row) => row.scene.place === place),
     })),
     missingDay: countBy(rows, (row) => !row.scene.storyDay),
+    departments: cats.map((cat) => ({
+      key: cat,
+      label: cat,
+      count: countBy(rows, (row) => row.departments.includes(cat)),
+    })),
   }
 }

@@ -11,6 +11,7 @@ exports/
 *.docx
 *.fdx
 *.fountain
+!examples/*.fountain
 *.dubl.json
 *.pdf
 *.csv

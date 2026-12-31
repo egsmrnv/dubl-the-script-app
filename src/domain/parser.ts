@@ -12,6 +12,7 @@ import {
 
 import { declaredItems } from './dictionary.ts'
 import { dayLine, extractDay } from './days.ts'
+import { prepareImport } from './fountain.ts'
 const markers: Record<string, Place> = {
   НАТ: 'ext',
   НТА: 'ext',
@@ -169,6 +170,9 @@ export function readBlocks(lines: string[], offset = 0): Block[] {
       result.push(para('caption', 'ТИТР:'))
       talking = false
       waitingForCaption = true
+    } else if (t.startsWith('!') && t.length > 1) {
+      result.push(para('action', t.slice(1)))
+      talking = false
     } else if (/^КОНЕЦ ВОСПОМИНАНИЯ$/iu.test(t)) {
       result.push(para('transition', t))
       talking = false
@@ -209,7 +213,7 @@ export function readBlocks(lines: string[], offset = 0): Block[] {
 export function parse(source: string, title: string) {
   const p = create(title)
   p.source = source
-  const lines = source.replace(/^\ufeff/, '').split(/\r\n?|\n/)
+  const lines = prepareImport(source.replace(/^\ufeff/, '')).split(/\r\n?|\n/)
   const scenes: Scene[] = []
   let start = 0,
     sectionDay = ''

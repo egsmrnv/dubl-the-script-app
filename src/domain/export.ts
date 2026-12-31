@@ -63,6 +63,7 @@ export function planCsv(p: Project, a: Analysis) {
       'Говорящие',
       'Число говорящих',
       'Каскадёры',
+      'Цеха',
     ],
   ]
   for (const row of planRows(p, a))
@@ -76,6 +77,7 @@ export function planCsv(p: Project, a: Analysis) {
       row.speakers.join(', '),
       String(row.speakers.length),
       row.stunts.join(', '),
+      row.departments.join(', '),
     ])
   return '\ufeff' + rows.map((line) => line.map(field).join(';')).join('\r\n')
 }

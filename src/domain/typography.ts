@@ -3,7 +3,7 @@ export function remark(value: string) {
     .trim()
     .replace(/^\(\s*|\s*\)$/g, '')
     .trim()
-  if (/^(?:з\.?\s*\/?\s*к\.?|за кадром|v\.?\s*o\.?)$/iu.test(t)) t = 'за кадром'
+  if (/^(?:з\.?\s*\/?\s*к\.?|за кадром|v\.?\s*o\.?|o\.?\s*[sc]\.?)$/iu.test(t)) t = 'за кадром'
   return '(' + t.slice(0, 1).toLowerCase() + t.slice(1) + ')'
 }
 export const unwrap = (s: string) =>

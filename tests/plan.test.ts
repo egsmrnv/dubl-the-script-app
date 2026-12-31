@@ -54,7 +54,10 @@ test('План считает дневные и ночные сцены и це�
   assert.equal(summary.silent, 1)
   assert.ok(rows[0].stunts.length)
   assert.equal(summary.stunts, 1)
+  assert.ok(rows[0].departments.includes('Каскадёры'))
+  assert.equal(summary.departments.find((item) => item.key === 'Каскадёры')?.count, 1)
   assert.match(planCsv(p, data), /Каскадёры/)
+  assert.match(planCsv(p, data), /Цеха/)
 })
 
 test('Демо-проект даёт план без выдуманного времени', () => {

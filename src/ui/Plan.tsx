@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Download } from 'lucide-react'
+import { cats } from '../domain/model'
+import { dayMatch } from '../domain/days'
 import { planCsv } from '../domain/export'
 import { planRows, planSummary } from '../domain/plan'
 import { download } from '../io'
+import { DayFilter } from './Days'
 import { useDesk } from './state'
 
 function hashQuery() {
@@ -21,6 +24,8 @@ export function Plan() {
   const [band, setBand] = useState(initial.get('band') || '')
   const [speakers, setSpeakers] = useState(initial.get('speakers') || '')
   const [stunts, setStunts] = useState(initial.get('stunts') || '')
+  const [day, setDay] = useState(initial.get('day') || '')
+  const [department, setDepartment] = useState(initial.get('cat') || '')
   const rows = useMemo(() => planRows(p, data), [p, data])
   const summary = useMemo(() => planSummary(rows), [rows])
   useEffect(() => {
@@ -29,6 +34,8 @@ export function Plan() {
       setBand(query.get('band') || '')
       setSpeakers(query.get('speakers') || '')
       setStunts(query.get('stunts') || '')
+      setDay(query.get('day') || '')
+      setDepartment(query.get('cat') || '')
     }
     window.addEventListener('hashchange', sync)
     return () => window.removeEventListener('hashchange', sync)
@@ -38,23 +45,39 @@ export function Plan() {
     if (band) params.set('band', band)
     if (speakers) params.set('speakers', speakers)
     if (stunts) params.set('stunts', stunts)
+    if (day) params.set('day', day)
+    if (department) params.set('cat', department)
     writeHash(params)
-  }, [band, speakers, stunts])
+  }, [band, speakers, stunts, day, department])
   const visible = rows.filter((row) => {
     if (band && row.band !== band) return false
     if (speakers === '0' && row.speakers.length !== 0) return false
     if (speakers === '7' && row.speakers.length < 7) return false
     if (speakers && speakers !== '0' && speakers !== '7' && row.speakers.length !== Number(speakers)) return false
     if (stunts === '1' && !row.stunts.length) return false
+    if (day && !dayMatch(row.scene, day)) return false
+    if (department && !row.departments.some((cat) => cat === department)) return false
     return true
   })
-  function pick(next: { band?: string; speakers?: string; stunts?: string }) {
+  function pick(next: { band?: string; speakers?: string; stunts?: string; day?: string; cat?: string }) {
     if (next.band !== undefined) setBand(band === next.band ? '' : next.band)
     if (next.speakers !== undefined) setSpeakers(speakers === next.speakers ? '' : next.speakers)
     if (next.stunts !== undefined) setStunts(stunts === next.stunts ? '' : next.stunts)
+    if (next.day !== undefined) setDay(day === next.day ? '' : next.day)
+    if (next.cat !== undefined) setDepartment(department === next.cat ? '' : next.cat)
   }
   const stats = [
-    { label: 'Всего сцен', count: summary.scenes, apply: () => pick({ band: '', speakers: '', stunts: '' }) },
+    {
+      label: 'Всего сцен',
+      count: summary.scenes,
+      apply: () => {
+        setBand('')
+        setSpeakers('')
+        setStunts('')
+        setDay('')
+        setDepartment('')
+      },
+    },
     { label: 'Дневные', count: summary.day, apply: () => pick({ band: 'day' }) },
     { label: 'Ночные', count: summary.night, apply: () => pick({ band: 'night' }) },
     { label: 'Время не указано', count: summary.unknownTime, apply: () => pick({ band: 'unknown' }) },
@@ -68,7 +91,7 @@ export function Plan() {
       })),
     { label: '7 говорящих и больше', count: summary.moreSpeakers, apply: () => pick({ speakers: '7' }) },
     { label: 'Сцены с каскадёрами', count: summary.stunts, apply: () => pick({ stunts: '1' }) },
-    { label: 'День не указан', count: summary.missingDay, apply: () => undefined },
+    { label: 'День не указан', count: summary.missingDay, apply: () => pick({ day: '?' }) },
   ]
   return (
     <main className="report">
@@ -94,6 +117,13 @@ export function Plan() {
             <option value="">Все сцены</option>
             <option value="1">Только с каскадёрами</option>
           </select>
+          <DayFilter label="Сценарный день в плане" value={day} onChange={setDay} />
+          <select aria-label="Цех" value={department} onChange={(e) => setDepartment(e.target.value)}>
+            <option value="">Все цеха</option>
+            {cats.map((cat) => (
+              <option key={cat}>{cat}</option>
+            ))}
+          </select>
         </div>
         <button className="outline-btn" onClick={() => download(p.title + ' — план.csv', planCsv(p, data), 'text/csv')}>
           <Download />
@@ -114,15 +144,17 @@ export function Plan() {
           <strong>Место</strong>
           <strong>Время</strong>
           <strong>Говорящие</strong>
-          <strong>Каскадёры</strong>
+          <strong>Цеха</strong>
         </div>
         {visible.map((row) => (
           <button key={row.scene.id} className="plan-row" onClick={() => go(row.scene)}>
             <span>{row.scene.number}</span>
             <span>{row.scene.location || 'Без места'}</span>
-            <span>{row.scene.time || 'Время не указано'}</span>
+            <span>
+              {(row.scene.time || 'Время не указано') + (row.scene.storyDay ? ', СД ' + row.scene.storyDay : '')}
+            </span>
             <span>{row.speakers.length ? row.speakers.join(', ') : 'Нет реплик'}</span>
-            <span>{row.stunts.length ? row.stunts.join(', ') : '—'}</span>
+            <span>{row.departments.length ? row.departments.join(', ') : 'Нет ресурсов'}</span>
           </button>
         ))}
         {!visible.length && <p className="muted">По этому фильтру сцен нет.</p>}

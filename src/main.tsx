@@ -150,7 +150,7 @@ function Header() {
             План CSV
           </button>
           {p.mode === 'Телепрограмма' && (
-            <button onClick={() => download(p.title + ' — план.csv', rundown(p), 'text/csv')}>
+            <button onClick={() => download(p.title + ' — план выпуска.csv', rundown(p), 'text/csv')}>
               <FileSpreadsheet />
               План выпуска CSV
             </button>
