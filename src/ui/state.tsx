@@ -3,16 +3,16 @@ import type { Project, Scene, Item } from '../domain/model'
 import { analyse } from '../domain/resources'
 import { backup, openProject, save, selectProject } from '../io'
 
-export type View = 'Сценарий' | 'Ресурсы' | 'План' | 'Проверка'
+export type View = 'Сценарий' | 'Ресурсы' | 'Статистика' | 'Проверка'
 const viewPath: Record<View, string> = {
   Сценарий: 'script',
   Ресурсы: 'resources',
-  План: 'plan',
+  Статистика: 'stats',
   Проверка: 'review',
 }
 export function viewFromHash(hash = location.hash): View {
   if (hash.startsWith('#/resources')) return 'Ресурсы'
-  if (hash.startsWith('#/plan')) return 'План'
+  if (hash.startsWith('#/stats') || hash.startsWith('#/plan')) return 'Статистика'
   if (hash.startsWith('#/review')) return 'Проверка'
   return 'Сценарий'
 }
@@ -20,7 +20,7 @@ export function writeViewHash(view: View) {
   const path = viewPath[view]
   const current = location.hash
   if (view === 'Ресурсы' && current.startsWith('#/resources')) return
-  if (view === 'План' && current.startsWith('#/plan')) return
+  if (view === 'Статистика' && (current.startsWith('#/stats') || current.startsWith('#/plan'))) return
   if (view === 'Проверка' && current.startsWith('#/review')) return
   const next = '#/' + path
   if (current !== next) history.replaceState(null, '', next)

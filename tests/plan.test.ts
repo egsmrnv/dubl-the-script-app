@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { parse } from '../src/domain/parser.ts'
 import { analyse } from '../src/domain/resources.ts'
-import { planRows, planSummary, speakingCast, timeBand } from '../src/domain/plan.ts'
+import { matchPlanRow, planRows, planSummary, speakingCast, statsSeries, timeBand } from '../src/domain/plan.ts'
 import { planCsv } from '../src/domain/export.ts'
 import { demo } from '../src/domain/demo.ts'
 
@@ -66,4 +66,17 @@ test('Демо-проект даёт план без выдуманного вр
   assert.equal(summary.scenes, 8)
   assert.equal(summary.day + summary.night + summary.unknownTime, 8)
   assert.equal(summary.unknownTime, 0)
+})
+
+test('Статистика собирает ряды для диаграмм и отбирает сцены фильтром', () => {
+  const p = demo()
+  const rows = planRows(p, analyse(p))
+  const series = statsSeries(rows)
+  assert.equal(series.bands.find((item) => item.key === 'day')?.count, 5)
+  assert.equal(series.bands.find((item) => item.key === 'night')?.count, 3)
+  assert.equal(series.locations.length, 8)
+  assert.equal(series.days[0]?.label, 'День 1')
+  assert.equal(series.sequence.length, 8)
+  assert.equal(rows.filter((row) => matchPlanRow(row, { band: 'night', cat: 'Транспорт' })).length, 1)
+  assert.equal(rows.filter((row) => matchPlanRow(row, { location: 'Перрон' })).length, 1)
 })

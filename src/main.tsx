@@ -29,10 +29,10 @@ import { Menu } from './ui/Controls'
 import { Outline, Inspector } from './ui/Panels'
 import { Script } from './ui/Script'
 import { Resources, Review } from './ui/Reports'
-import { Plan } from './ui/Plan'
+import { Stats } from './ui/Stats'
 import { Dialogs } from './ui/Dialogs'
 
-const tabs: View[] = ['Сценарий', 'Ресурсы', 'План', 'Проверка']
+const tabs: View[] = ['Сценарий', 'Ресурсы', 'Статистика', 'Проверка']
 function Header() {
   const { p, data, setView, view, show, side, focus } = useDesk()
   return (
@@ -145,9 +145,9 @@ function Header() {
             <FileSpreadsheet />
             Ведомость CSV
           </button>
-          <button onClick={() => download(p.title + ' — план.csv', planCsv(p, data), 'text/csv')}>
+          <button onClick={() => download(p.title + ' — статистика.csv', planCsv(p, data), 'text/csv')}>
             <FileSpreadsheet />
-            План CSV
+            Статистика CSV
           </button>
           {p.mode === 'Телепрограмма' && (
             <button onClick={() => download(p.title + ' — план выпуска.csv', rundown(p), 'text/csv')}>
@@ -215,8 +215,8 @@ function App({
           </main>
         ) : view === 'Ресурсы' ? (
           <Resources />
-        ) : view === 'План' ? (
-          <Plan />
+        ) : view === 'Статистика' ? (
+          <Stats />
         ) : (
           <Review />
         )}
