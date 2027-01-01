@@ -13,6 +13,7 @@ import {
 import { declaredItems } from './dictionary.ts'
 import { dayLine, extractDay } from './days.ts'
 import { prepareImport } from './fountain.ts'
+import { syncCatalog } from './catalog.ts'
 const markers: Record<string, Place> = {
   НАТ: 'ext',
   НТА: 'ext',
@@ -309,5 +310,5 @@ export function parse(source: string, title: string) {
   }
   p.scenes = scenes.length ? scenes : p.scenes
   p.scenes.at(-1)!.blocks = readBlocks(body, start + 1)
-  return p
+  return syncCatalog(p)
 }

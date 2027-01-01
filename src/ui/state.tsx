@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { Project, Scene, Item } from '../domain/model'
 import { analyse } from '../domain/resources'
+import { syncCatalog } from '../domain/catalog'
 import { backup, openProject, save, selectProject } from '../io'
 
 export type View = 'Сценарий' | 'Ресурсы' | 'Статистика' | 'Проверка'
@@ -44,7 +45,7 @@ export function useWorkspace(
   start: { project: Project; version: string; selected: string },
   failure: boolean,
 ) {
-  const [p, setProject] = useState(start.project)
+  const [p, setProject] = useState(() => syncCatalog(start.project))
   const [selected, setSelected] = useState(start.selected)
   const [view, setViewState] = useState<View>(viewFromHash)
   function setView(next: View) {
@@ -85,16 +86,18 @@ export function useWorkspace(
   const serial = useRef(Promise.resolve())
   const scene = p.scenes.find((s) => s.id === selected) ?? p.scenes[0]
   const index = p.scenes.indexOf(scene)
-  const data = useMemo(() => analyse(p), [p.scenes, p.decisions, p.scanCats])
+  const data = useMemo(() => analyse(p), [p.scenes, p.decisions, p.scanCats, p.catalog, p.characters])
   const items = data.byScene.get(scene.id)!
   function patch(changes: Partial<Project>) {
-    setProject((now) => ({ ...now, ...changes }))
+    setProject((now) => syncCatalog({ ...now, ...changes }))
   }
   function edit(target: Scene, changes: Partial<Scene>) {
-    setProject((now) => ({
-      ...now,
-      scenes: now.scenes.map((s) => (s.id === target.id ? { ...s, ...changes } : s)),
-    }))
+    setProject((now) =>
+      syncCatalog({
+        ...now,
+        scenes: now.scenes.map((s) => (s.id === target.id ? { ...s, ...changes } : s)),
+      }),
+    )
   }
   function change(changes: Partial<Scene>) {
     edit(scene, changes)
@@ -113,9 +116,10 @@ export function useWorkspace(
     patch({ scenes: next })
   }
   function switchTo(project: Project, id = project.scenes[0].id, v = '') {
+    const ready = syncCatalog(project)
     version.current = v
-    last.current = v ? { p: project, selected: id } : null
-    setProject(project)
+    last.current = v ? { p: ready, selected: id } : null
+    setProject(ready)
     setSelected(id)
     setViewState('Сценарий')
     writeViewHash('Сценарий')

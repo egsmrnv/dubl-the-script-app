@@ -19,17 +19,18 @@ import {
 import {
   workingHeading,
   kinds,
-  itemKey,
   newScene,
   numberFor,
   plain,
   para,
   type Block,
   type Kind,
+  type Project,
 } from '../domain/model'
 import { page, indents, width } from '../domain/layout'
 import { readBlocks, readHeading } from '../domain/parser'
 import { scan } from '../domain/resources'
+import { concealed } from '../domain/catalog'
 import { Icon } from './Controls'
 import { useDesk } from './state'
 
@@ -81,14 +82,15 @@ const plugins = () => [
   }),
   keymap(baseKeymap),
 ]
-function decor(hidden: string[], enabled: boolean) {
+function decor(p: Project, hidden: string[], enabled: boolean) {
   return (state: EditorState) => {
     if (!enabled) return null
     const ranges: Decoration[] = []
+    const keys = hidden.length ? new Set(hidden) : undefined
     state.doc.forEach((node, pos) => {
       if (!['action', 'insert'].includes(node.attrs.kind)) return
       for (const h of scan(node.textContent)) {
-        if (!hidden.includes(itemKey(h)))
+        if (!concealed(p, keys, h))
           ranges.push(
             Decoration.inline(pos + 1 + h.start, pos + 1 + h.end, {
               class: 'mention',
@@ -122,7 +124,7 @@ export function Script() {
         'aria-multiline': 'true',
         spellcheck: 'false',
       },
-      decorations: decor(scene.hidden, highlight),
+      decorations: decor(p, scene.hidden, highlight),
       clipboardTextParser(text) {
         if (!/[\n\r]/.test(text)) return new Slice(Fragment.from(schema.text(text)), 0, 0)
         const blocks = readBlocks(text.split(/\r\n?|\n/))
@@ -152,8 +154,8 @@ export function Script() {
     }
   }, [p.id, scene.id])
   useLayoutEffect(() => {
-    view.current?.setProps({ decorations: decor(scene.hidden, highlight) })
-  }, [highlight, scene.hidden])
+    view.current?.setProps({ decorations: decor(p, scene.hidden, highlight) })
+  }, [highlight, scene.hidden, p.catalog, p.characters])
   function run(command: Command) {
     const v = view.current
     if (!v) return

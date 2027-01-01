@@ -17,6 +17,7 @@ import { Notation, AssignDays } from './Days'
 import { dayValue } from '../domain/days'
 import { clock } from '../domain/export'
 import { analyse, canonical } from '../domain/resources'
+import { hideToken, remember, syncCatalog } from '../domain/catalog'
 import { download, library, loadFile, remove } from '../io'
 import { Icon } from './Controls'
 import { useDesk } from './state'
@@ -461,7 +462,7 @@ function EditScene({ fresh }: { fresh: boolean }) {
   )
 }
 function EditItem({ fresh }: { fresh: boolean }) {
-  const { p, scene, items, show, mark, change } = useDesk()
+  const { p, scene, items, show, mark, patch } = useDesk()
   const source = !fresh && mark ? items.find((i) => itemKey(i) === itemKey(mark)) : undefined
   const [name, rename] = useState(source?.name || '')
   const [cat, choose] = useState<Category>(source?.cat || 'Реквизит')
@@ -470,7 +471,7 @@ function EditItem({ fresh }: { fresh: boolean }) {
   function apply(drop: boolean) {
     const item = { name: name.trim(), cat }
     const hidden = new Set(scene.hidden)
-    if (source && !source.manual) hidden.add(itemKey(source))
+    if (source && !source.manual) hidden.add(hideToken(p, source))
     const manual = scene.manual.filter((i) => {
       const effective = i.cat === 'Персонажи' ? { ...i, name: canonical(i.name, p.decisions) } : i
       return (!source || itemKey(effective) !== itemKey(source)) && (drop || itemKey(i) !== itemKey(item))
@@ -478,7 +479,11 @@ function EditItem({ fresh }: { fresh: boolean }) {
     if (!drop) {
       manual.push(item)
     }
-    change({ manual, hidden: [...hidden] })
+    const next = {
+      ...p,
+      scenes: p.scenes.map((s) => (s.id === scene.id ? { ...s, manual, hidden: [...hidden] } : s)),
+    }
+    patch(syncCatalog(drop ? next : remember(next, item)))
     show(undefined)
   }
   return (

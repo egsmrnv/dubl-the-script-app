@@ -52,6 +52,20 @@ const block = z.object({
 export type Block = z.infer<typeof block>
 const item = z.object({ cat: z.enum(cats), name: z.string().trim().min(1) })
 export type Item = z.infer<typeof item>
+export const catalogCats = ['Локации', ...cats] as const
+export type CatalogCategory = (typeof catalogCats)[number]
+const character = z.object({
+  id: z.string().min(1),
+  name: z.string().trim().min(1),
+  aliases: z.array(z.string().trim().min(1)).default([]),
+})
+export type Character = z.infer<typeof character>
+const catalogEntry = z.object({
+  id: z.string().min(1),
+  cat: z.enum(catalogCats),
+  name: z.string().trim().min(1),
+})
+export type CatalogEntry = z.infer<typeof catalogEntry>
 const scene = z.object({
   storyDay: z.string().default(''),
   dayConflict: z.string().default(''),
@@ -90,8 +104,12 @@ export const schema = z
         .object({ a: z.string().min(1), b: z.string().min(1), chosen: z.string() })
         .refine((d) => !d.chosen || d.chosen === d.a || d.chosen === d.b),
     ),
+    characters: z.array(character).default([]),
+    catalog: z.array(catalogEntry).default([]),
   })
   .refine((p) => new Set(p.scenes.map((s) => s.id)).size === p.scenes.length)
+  .refine((p) => new Set(p.characters.map((c) => c.id)).size === p.characters.length)
+  .refine((p) => new Set(p.catalog.map((c) => c.id)).size === p.catalog.length)
 export type Project = z.infer<typeof schema>
 export type Decision = Project['decisions'][number]
 export const plain = (b: Block) => b.content?.map((c) => c.text).join('') ?? ''
@@ -130,6 +148,8 @@ export const create = (title: string): Project => ({
   scanCats: [...cats],
   scenes: [newScene('1')],
   decisions: [],
+  characters: [],
+  catalog: [],
 })
 export const key = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()
 export const titleCase = (s: string) => (s === s.toUpperCase() ? s.slice(0, 1) + s.slice(1).toLowerCase() : s)

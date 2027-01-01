@@ -18,6 +18,7 @@ import { speaker, suffixOf } from './parser.ts'
 import { scan, declaredItems, simpleText } from './dictionary.ts'
 import { remark, unwrap } from './typography.ts'
 import { extractDay } from './days.ts'
+import { concealed, entryId, findCatalog } from './catalog.ts'
 export { scan } from './dictionary.ts'
 export function canonical(name: string, ds: Decision[]) {
   return ds.length ? decisionIndex(ds).aliases.get(key(name)) || name : name
@@ -378,7 +379,7 @@ function assignmentCache(aliases: Map<string, string>, cues: Set<string>, pairs:
   assignments.set(aliases, { cues, pairs, scenes })
   return scenes
 }
-type RecordEntry = { cat: Category | 'Локации'; name: string; scenes: Scene[] }
+type RecordEntry = { id?: string; cat: Category | 'Локации'; name: string; scenes: Scene[] }
 export function analyse(p: Project) {
   const facts = prepare(p)
   const issues: Issue[] = [],
@@ -409,7 +410,7 @@ export function analyse(p: Project) {
     const items = cached ?? new Map<string, Found>()
     const hidden = scene.hidden.length ? new Set(scene.hidden) : undefined
     function add(id: string, item: Found) {
-      if (item.manual || (!hidden?.has(id) && !items.has(id))) items.set(id, item)
+      if (item.manual || (!concealed(p, hidden, item, id) && !items.has(id))) items.set(id, item)
     }
     if (!cached)
       for (const [id, item] of f.items) {
@@ -471,14 +472,20 @@ export function analyse(p: Project) {
     byScene.set(scene.id, visible)
     if (scene.location) {
       const id = locationId
-      if (!records.has(id)) records.set(id, { cat: 'Локации', name: scene.location, scenes: [] })
+      if (!records.has(id))
+        records.set(id, {
+          id: findCatalog(p, 'Локации', scene.location)?.id,
+          cat: 'Локации',
+          name: scene.location,
+          scenes: [],
+        })
       records.get(id)!.scenes.push(scene)
     }
     for (const item of visible) {
       const id = itemKey(item)
       let record = records.get(id)
       if (!record) {
-        record = { cat: item.cat, name: item.name, scenes: [] }
+        record = { id: entryId(p, item), cat: item.cat, name: item.name, scenes: [] }
         records.set(id, record)
         if (item.cat === 'Персонажи') {
           const parts = key(item.name).replaceAll('ё', 'е').split(' ')
