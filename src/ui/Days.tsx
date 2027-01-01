@@ -36,9 +36,9 @@ export function DayFilter({
   return (
     <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">Все сценарные дни</option>
-      {dayChoices(p.scenes).map(([day, n]) => (
+      {dayChoices(p.scenes).map(([day]) => (
         <option key={day} value={day || '?'}>
-          {day ? 'День ' + day : 'День не указан'} ({n})
+          {day ? 'День ' + day : 'День не указан'}
         </option>
       ))}
     </select>

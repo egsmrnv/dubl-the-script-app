@@ -80,6 +80,7 @@ export const schema = z
       .object({ author: z.string(), basis: z.string(), contacts: z.string() })
       .default({ ...emptyCover }),
     notation: z.enum(['ru', 'en']).default('ru'),
+    scanCats: z.array(z.enum(cats)).default([...cats]),
     mode: z.enum(['Кинофильм', 'Телепрограмма']),
     source: z.string(),
     intro: z.string(),
@@ -126,6 +127,7 @@ export const create = (title: string): Project => ({
   cover: { ...emptyCover },
   mode: 'Кинофильм',
   notation: 'ru',
+  scanCats: [...cats],
   scenes: [newScene('1')],
   decisions: [],
 })

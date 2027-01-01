@@ -48,6 +48,43 @@ const markers: Record<string, Place> = {
   'I/E': 'both',
   'E/I': 'both',
 }
+const glyphs: Record<string, readonly string[]> = {
+  А: ['А', 'A'],
+  A: ['А', 'A'],
+  В: ['В', 'B'],
+  B: ['В', 'B'],
+  Е: ['Е', 'E'],
+  E: ['Е', 'E'],
+  Н: ['Н', 'H', 'N'],
+  H: ['Н', 'H', 'N'],
+  N: ['Н', 'H', 'N'],
+  К: ['К', 'K'],
+  K: ['К', 'K'],
+  М: ['М', 'M'],
+  M: ['М', 'M'],
+  О: ['О', 'O'],
+  O: ['О', 'O'],
+  Р: ['Р', 'P'],
+  P: ['Р', 'P'],
+  С: ['С', 'C'],
+  C: ['С', 'C'],
+  Т: ['Т', 'T'],
+  T: ['Т', 'T'],
+  Х: ['Х', 'X'],
+  X: ['Х', 'X'],
+  І: ['І', 'I'],
+  I: ['І', 'I'],
+}
+function spellings(code: string) {
+  let acc = ['']
+  for (const ch of code.toUpperCase()) {
+    const opts = glyphs[ch] ?? [ch]
+    acc = acc.flatMap((prefix) => opts.map((glyph) => prefix + glyph))
+  }
+  return acc
+}
+for (const [code, place] of Object.entries({ ...markers }))
+  for (const form of spellings(code)) markers[form] ??= place
 const unit = Object.keys(markers)
   .sort((a, b) => b.length - a.length)
   .join('|')
@@ -81,11 +118,15 @@ export function readHeading(line: string) {
   }
   const m = prefix.exec(rest)
   if (!m && !label) {
-    // Only unnumbered all-caps locations with an explicit dash qualify without a place marker.
+    // Numbered all-caps locations qualify without a time. Unnumbered ones need a dash before time.
     const probable =
       /^[\p{L}\d][\p{L}\d\s«»"'.-]*\s[—–-]\s+(?:ДЕНЬ|НОЧЬ|УТРО|ВЕЧЕР|DAY|NIGHT|MORNING|EVENING)$/u.test(rest)
-    if (!(number || probable) || rest !== rest.toUpperCase() || !day.test(rest)) return
+    if (rest !== rest.toUpperCase()) return
+    if (number) {
+      if (!rest.trim()) return
+    } else if (!probable || !day.test(rest)) return
   }
+  if (label && !m && !rest.trim()) return
   if (
     m &&
     !label &&
@@ -183,6 +224,9 @@ export function readBlocks(lines: string[], offset = 0): Block[] {
       result.push(para(/^Т/iu.test(t) ? 'caption' : /^В/iu.test(t) ? 'insert' : 'voice', t))
       talking = false
     } else if (declaredItems(t).length) {
+      result.push(para('action', t))
+      talking = false
+    } else if (dayLine(t)) {
       result.push(para('action', t))
       talking = false
     } else if (inline && looksLikeName(inline[1].replace(cueSuffix, ''))) {

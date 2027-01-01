@@ -76,6 +76,11 @@ function inContext(item: Item | undefined, word: string, previous: string) {
   if (!item) return
   if (word === 'берёт') return
   if (
+    word === 'потом' &&
+    !/^(?:капл[яиюе]|капли|капель|запах|запаха|запахом|обливаясь|покрыт|покрытый)$/u.test(previous)
+  )
+    return
+  if (
     word === 'берет' &&
     !/^(?:на|в|под|её|свой|этот|красный|синий|чёрный|черный|зеленый|зелёный|снимает|надевает|поправляет|держит|лежит)$/.test(
       previous,
@@ -180,7 +185,72 @@ export function scan(text: string): Hit[] {
     start = m.index
     end = next
   }
-  return hits.filter((hit) => !/(?:^|[^\p{L}])(?:без|нет)$/iu.test(text.slice(0, hit.start).trimEnd()))
+  return withoutNegated(text, hits, simple)
+}
+const modifierWords =
+  /^(?:свой|своя|своё|свои|своего|своей|своих|этот|эта|это|эти|этого|этой|этих|тот|та|то|те|такой|такая|такое|такие|никакой|никакая|никакого|весь|вся|всё|все|всего|всей|всех|его|её|их|мой|моя|моё|мои|твой|наш|ваш)$/u
+function modifier(word: string) {
+  if (modifierWords.test(word)) return true
+  const readings = russian.lookup(word)
+  if (!readings.length) return false
+  const content = readings.filter((r) => !r.proper)
+  return (
+    content.some((r) => ['ADJF', 'ADJS', 'NUMR', 'NPRO', 'PRTF', 'COMP'].includes(r.pos)) &&
+    !content.some((r) => r.pos === 'VERB')
+  )
+}
+function onlySpace(text: string, from: number, to: number) {
+  return from <= to && /^\s*$/u.test(text.slice(from, to))
+}
+function withoutNegated(text: string, hits: Hit[], simple: boolean) {
+  const pattern = simple ? simpleWords : words
+  pattern.lastIndex = 0
+  const tokens = [...text.matchAll(pattern)].map((m) => ({
+    word: simple ? m[0].toLowerCase() : normal(m[0]),
+    start: m.index,
+    end: m.index + m[0].length,
+  }))
+  const kept: Hit[] = []
+  let scopeEnd = -1
+  for (const hit of hits) {
+    if (scopeEnd >= 0) {
+      const gap = text.slice(scopeEnd, hit.start)
+      if (/^[\s,]*(?:и|или)?[\s,]*$/iu.test(gap) && !/[.!?;:]/u.test(gap)) {
+        scopeEnd = hit.end
+        continue
+      }
+      scopeEnd = -1
+    }
+    let i = tokens.length - 1
+    while (i >= 0 && tokens[i].start >= hit.start) i--
+    let edge = hit.start
+    while (
+      i >= 0 &&
+      modifier(tokens[i].word) &&
+      onlySpace(text, tokens[i].end, edge) &&
+      !hits.some((item) => item.start === tokens[i].start)
+    ) {
+      edge = tokens[i].start
+      i--
+    }
+    const prev = tokens[i]
+    const negated =
+      !!prev &&
+      /^(?:без|нет)$/u.test(prev.word) &&
+      onlySpace(text, prev.end, edge) &&
+      !(
+        prev.word === 'без' &&
+        i > 0 &&
+        tokens[i - 1].word === 'не' &&
+        onlySpace(text, tokens[i - 1].end, prev.start)
+      )
+    if (negated) {
+      scopeEnd = hit.end
+      continue
+    }
+    kept.push(hit)
+  }
+  return kept
 }
 
 // Offer the full noun vocabulary to the author without inserting every noun into the report.

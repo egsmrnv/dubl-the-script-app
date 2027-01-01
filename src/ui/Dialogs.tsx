@@ -20,6 +20,7 @@ import { analyse, canonical } from '../domain/resources'
 import { download, library, loadFile, remove } from '../io'
 import { Icon } from './Controls'
 import { useDesk } from './state'
+import { ScanCats } from './ScanCats'
 
 function Import() {
   const { leave, switchTo, setView, p } = useDesk()
@@ -230,12 +231,13 @@ function Config({ fresh }: { fresh: boolean }) {
   const [intro, write] = useState(fresh ? '' : p.intro)
   const [lights, light] = useState(highlight)
   const [notation, setNotation] = useState(p.notation)
+  const [scanCats, setScanCats] = useState(p.scanCats)
   return (
     <form
       className="fields"
       onSubmit={(e) => {
         e.preventDefault()
-        const fields = { title: title.trim(), mode: mode as Project['mode'], intro, notation }
+        const fields = { title: title.trim(), mode: mode as Project['mode'], intro, notation, scanCats }
         if (fresh)
           leave(() => {
             switchTo({ ...create(fields.title), ...fields })
@@ -281,6 +283,7 @@ function Config({ fresh }: { fresh: boolean }) {
             <input type="checkbox" checked={lights} onChange={(e) => light(e.target.checked)} />
             Подсвечивать ресурсы в редакторе
           </label>
+          <ScanCats value={scanCats} onChange={setScanCats} />
         </>
       )}
       <button className="solid" disabled={!title.trim()}>

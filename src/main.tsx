@@ -232,12 +232,7 @@ function App({
             </button>
           )}
           <span>{error ? 'Не сохранено' : busy ? 'Сохранение…' : 'Сохранено'}</span>
-          {current && (
-            <>
-              <i />
-              Сцена {index + 1} из {p.scenes.length}
-            </>
-          )}
+          {current && <span>Сцена {index + 1} из {p.scenes.length}</span>}
         </footer>
         {modal === 'Предпросмотр' ? (
           <Preview working={workingPreview} setWorking={setWorkingPreview} />

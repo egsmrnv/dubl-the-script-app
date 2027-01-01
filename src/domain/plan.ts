@@ -110,6 +110,7 @@ export function matchPlanRow(row: PlanRow, filter: PlanFilter) {
   )
     return false
   if (filter.stunts === '1' && !row.stunts.length) return false
+  if (filter.stunts === '0' && row.stunts.length) return false
   if (filter.day && !dayMatch(row.scene, filter.day)) return false
   if (filter.cat && !row.departments.some((cat) => cat === filter.cat)) return false
   if (filter.place && row.scene.place !== filter.place) return false
@@ -143,12 +144,16 @@ export function statsSeries(rows: PlanRow[]) {
       { key: 'day', label: 'Дневные', count: summary.day },
       { key: 'night', label: 'Ночные', count: summary.night },
       { key: 'unknown', label: 'Время не указано', count: summary.unknownTime },
-    ],
+    ].filter((item) => item.count),
+    stunts: [
+      { key: '1', label: 'С каскадёрами', count: summary.stunts },
+      { key: '0', label: 'Без каскадёров', count: rows.length - summary.stunts },
+    ].filter((item) => item.count),
     speakers: [
       { key: '0', label: 'Без реплик', count: summary.silent },
       ...summary.speakers,
       { key: '7', label: '7 говорящих и больше', count: summary.moreSpeakers },
-    ],
+    ].filter((item) => item.count),
     departments: summary.departments.filter((item) => item.count),
     places: summary.places.filter((item) => item.count),
     locations,

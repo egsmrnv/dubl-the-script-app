@@ -158,6 +158,57 @@ test('Перенос длинной речи между предложениям
   assert.ok(pages[0].at(-2)!.text.endsWith('тишина.'))
   assert.ok(pages[1][1].text.startsWith('Вокруг'))
 })
+test('Ремарка между частями реплики не открывает страницу без имени', () => {
+  const first: Paragraph[] = Array.from({ length: capacity - 4 }, () => ({
+    kind: 'action',
+    text: 'Кадр.',
+    gap: 0,
+  }))
+  const pages = paginate([
+    ...first,
+    { kind: 'cue', text: 'ОЛЯ', gap: 1 },
+    { kind: 'dialogue', text: 'Слушай.', gap: 0 },
+    { kind: 'aside', text: '(смеётся)', gap: 0 },
+    { kind: 'dialogue', text: 'Понял?', gap: 0 },
+  ])
+  assert.equal(pages.length, 2)
+  assert.equal(pages[0].at(-1)?.text, 'Кадр.')
+  assert.deepEqual(
+    pages[1].map((row) => row.text),
+    ['ОЛЯ', 'Слушай.', '(смеётся)', 'Понял?'],
+  )
+})
+test('Перенос Е1 сохраняет ремарку между частями реплики', () => {
+  const first: Paragraph[] = Array.from({ length: capacity - 9 }, () => ({
+    kind: 'action',
+    text: 'Туман.',
+    gap: 0,
+  }))
+  const spoken = 'Вокруг полная тишина. '.repeat(8).trim()
+  const pages = paginate([
+    ...first,
+    { kind: 'cue', text: 'ИВАН', gap: 1 },
+    { kind: 'dialogue', text: spoken, gap: 0 },
+    { kind: 'aside', text: '(тихо)', gap: 0 },
+    { kind: 'dialogue', text: 'Потом снова тишина.', gap: 0 },
+  ])
+  assert.equal(pages[0].at(-1)?.text, '(ДАЛЬШЕ)')
+  assert.equal(pages[1][0].text, 'ИВАН (ПРОД.)')
+  assert.ok(pages[1].some((row) => row.kind === 'aside' && row.text === '(тихо)'))
+  assert.ok(pages[1].some((row) => row.kind === 'dialogue' && row.text.includes('Потом снова тишина.')))
+  assert.equal(
+    pages.flat().some((row) => row.kind === 'dialogue' && row.text.includes('(тихо)')),
+    false,
+  )
+  assert.equal(
+    pages
+      .flat()
+      .filter((row) => row.kind === 'dialogue')
+      .map((row) => row.text)
+      .join(' '),
+    spoken + ' Потом снова тишина.',
+  )
+})
 test('Редактируемый DOCX содержит стили, две секции, единственный колонтитул и чистый текст', () => {
   const p = sample()
   p.cover.author = 'Автор <А>'
@@ -177,6 +228,10 @@ test('Редактируемый DOCX содержит стили, две сек
   assert.match(styles, /w:left="3118" w:right="2551"/)
   assert.match(strFromU8(files['word/header1.xml']), /w:instr="PAGE"/)
   assert.equal(paragraphs(p).filter((b) => b.kind === 'caption').length, 1)
+  const speech = parse('ИНТ. ДОМ ДЕНЬ\nВходит ОЛЯ.\n\nОЛЯ\nСлушай.\n(смеётся)\nПонял?', 'Смех')
+  const speechDoc = strFromU8(unzipSync(word(speech))['word/document.xml'])
+  assert.match(speechDoc, /Слушай\.<\/w:t><\/w:r><\/w:p>/)
+  assert.match(speechDoc, /<w:pStyle w:val="dialogue"\/><w:keepNext\/><\/w:pPr><w:r><w:t xml:space="preserve">Слушай\./)
 })
 
 test('Точные часы и относительное время требуют уточнения, год воспоминания допустим', () => {

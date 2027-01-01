@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Download } from 'lucide-react'
 import { cats } from '../domain/model'
-import { planCsv } from '../domain/export'
+import { clock, planCsv } from '../domain/export'
 import { matchPlanRow, planRows, statsSeries, type PlanFilter } from '../domain/plan'
 import { download } from '../io'
 import { Bars, Sequence } from './Charts'
@@ -123,6 +123,7 @@ export function Stats() {
         <select aria-label="Каскадёры" value={filter.stunts || ''} onChange={(e) => patch({ stunts: e.target.value })}>
           <option value="">Все сцены</option>
           <option value="1">Только с каскадёрами</option>
+          <option value="0">Без каскадёров</option>
         </select>
         <DayFilter label="Сценарный день в статистике" value={filter.day || ''} onChange={(day) => patch({ day })} />
         <select aria-label="Цех" value={filter.cat || ''} onChange={(e) => patch({ cat: e.target.value })}>
@@ -151,6 +152,10 @@ export function Stats() {
           <section>
             <h2>Площадки</h2>
             <Bars items={series.places} onPick={(place) => openScenes({ place })} />
+          </section>
+          <section>
+            <h2>Каскадёры</h2>
+            <Bars items={series.stunts} onPick={(stunts) => openScenes({ stunts })} />
           </section>
           <section className="stats-wide">
             <h2>Говорящие по порядку сцен</h2>
@@ -190,20 +195,28 @@ export function Stats() {
       )}
       {view === 'scenes' && (
         <div className="table plan-table">
-          <div className="plan-row plan-head">
+          <div className={'plan-row plan-head' + (p.mode === 'Телепрограмма' ? ' tv' : '')}>
             <strong>Сцена</strong>
             <strong>Место</strong>
             <strong>Время</strong>
+            <strong>День</strong>
+            {p.mode === 'Телепрограмма' && <strong>Длительность</strong>}
             <strong>Говорящие</strong>
             <strong>Цеха</strong>
           </div>
           {visible.map((row) => (
-            <button key={row.scene.id} className="plan-row" onClick={() => go(row.scene)}>
+            <button
+              key={row.scene.id}
+              className={'plan-row' + (p.mode === 'Телепрограмма' ? ' tv' : '')}
+              onClick={() => go(row.scene)}
+            >
               <span>{row.scene.number}</span>
               <span>{row.scene.location || 'Без места'}</span>
-              <span>
-                {(row.scene.time || 'Время не указано') + (row.scene.storyDay ? ', СД ' + row.scene.storyDay : '')}
-              </span>
+              <span>{row.scene.time || 'Время не указано'}</span>
+              <span>{row.scene.storyDay ? 'СД ' + row.scene.storyDay : 'День не указан'}</span>
+              {p.mode === 'Телепрограмма' && (
+                <span>{row.scene.duration ? clock(row.scene.duration) : 'Длительность не указана'}</span>
+              )}
               <span>{row.speakers.length ? row.speakers.join(', ') : 'Нет реплик'}</span>
               <span>{row.departments.length ? row.departments.join(', ') : 'Нет ресурсов'}</span>
             </button>

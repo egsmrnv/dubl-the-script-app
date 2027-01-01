@@ -430,6 +430,91 @@
         }
       ],
       "issues": [{ "scene": "1", "title": "Разные сценарные дни" }]
+    },
+    {
+      "id": "mixed-nt",
+      "title": "Смешение букв в коде натуры",
+      "source": "gold/texts/mixed-nt.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "ext",
+          "location": "Причал",
+          "time": "Утро",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Причал" },
+            { "cat": "Транспорт", "name": "Лодка" }
+          ]
+        }
+      ],
+      "issues": [{ "scene": "1", "title": "Формат заголовка" }]
+    },
+    {
+      "id": "numbered-place",
+      "title": "Номер и место без времени",
+      "source": "gold/texts/numbered-place.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "unknown",
+          "location": "Кабинет",
+          "time": "",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Кабинет" },
+            { "cat": "Реквизит", "name": "Стол" },
+            { "cat": "Реквизит", "name": "Ключ" }
+          ]
+        },
+        {
+          "number": "2",
+          "place": "unknown",
+          "location": "Коридор",
+          "time": "",
+          "storyDay": "",
+          "resources": [{ "cat": "Локации", "name": "Коридор" }]
+        }
+      ],
+      "issues": [
+        { "scene": "1", "title": "Неполный заголовок" },
+        { "scene": "2", "title": "Неполный заголовок" }
+      ]
+    },
+    {
+      "id": "negation-modifier",
+      "title": "Отрицание с определением",
+      "source": "gold/texts/negation-modifier.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "ext",
+          "location": "Двор",
+          "time": "Утро",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Двор" },
+            { "cat": "Персонажи", "name": "Иван" }
+          ]
+        }
+      ],
+      "issues": []
+    },
+    {
+      "id": "day-mark-body",
+      "title": "Метка дня после действия",
+      "source": "gold/texts/day-mark-body.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "ext",
+          "location": "Парк",
+          "time": "День",
+          "storyDay": "",
+          "resources": [{ "cat": "Локации", "name": "Парк" }]
+        }
+      ],
+      "issues": []
     }
   ]
 }

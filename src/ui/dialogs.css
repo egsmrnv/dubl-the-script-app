@@ -67,13 +67,27 @@ dialog::backdrop {
   font-weight: 600;
   font-size: 0.94em;
 }
-.fields .check {
+.fields .check,
+.scan-cats .check {
   display: flex;
   align-items: center;
   gap: 10px;
   font-weight: 400;
 }
-.fields .check input {
+.scan-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45em 1.1em;
+  border: 0;
+  margin: 0.8em 0 0.2em;
+  padding: 0;
+}
+.scan-cats legend {
+  padding: 0;
+  margin-bottom: 0.45em;
+}
+.fields .check input,
+.scan-cats .check input {
   width: auto;
   accent-color: var(--green);
 }
@@ -265,6 +279,10 @@ blockquote {
   fill: currentColor;
   cursor: pointer;
 }
+.sequence text {
+  fill: var(--muted);
+  font-size: 11px;
+}
 .plan-table {
   margin-top: 1em;
 }
@@ -278,7 +296,10 @@ blockquote {
   gap: 12px;
 }
 .plan-row {
-  grid-template-columns: 4.5em minmax(8em, 1.4fr) minmax(8em, 1fr) minmax(10em, 1.6fr) minmax(7em, 1fr);
+  grid-template-columns: 4.5em minmax(7em, 1.3fr) minmax(6em, 0.9fr) minmax(6em, 0.8fr) minmax(9em, 1.5fr) minmax(7em, 1fr);
+}
+.plan-row.tv {
+  grid-template-columns: 4.5em minmax(6em, 1.1fr) minmax(5em, 0.8fr) minmax(7em, 0.9fr) minmax(11em, 1.1fr) minmax(8em, 1.3fr) minmax(6em, 1fr);
 }
 .plan-row + .plan-row {
   border-top: 1px solid #e3e8ea;
@@ -382,13 +403,20 @@ blockquote {
     padding: 14px;
     gap: 8px;
   }
+  .stats > .row {
+    flex-wrap: wrap;
+  }
+  .stats-views {
+    flex: 1 1 12em;
+  }
   .stats-grid {
     grid-template-columns: 1fr;
   }
   .bar-row {
     grid-template-columns: minmax(6em, 9em) 1fr 2.2em;
   }
-  .plan-row {
+  .plan-row,
+  .plan-row.tv {
     grid-template-columns: 3.2em 1fr;
   }
   .plan-row span:nth-child(n + 3),
@@ -402,7 +430,7 @@ blockquote {
     width: 100%;
   }
   .filters select {
-    max-width: 47%;
+    max-width: 100%;
   }
   .filters {
     gap: 8px;
@@ -546,6 +574,11 @@ blockquote {
   .filters > select {
     font-size: 13px;
     padding-inline: 5px;
+  }
+  .stats .filters > select {
+    flex: 1 1 100%;
+    max-width: 100%;
+    width: 100%;
   }
   footer:has(.undo-batch) {
     justify-content: space-between;

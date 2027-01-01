@@ -342,10 +342,6 @@ aside,
 .scene-row small {
   font-weight: 500;
 }
-.scene-row small b {
-  margin-inline: 0.2em;
-  font-size: 0.85em;
-}
 .scene-row[aria-current='true'] {
   background: var(--light);
 }

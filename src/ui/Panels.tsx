@@ -147,7 +147,6 @@ function Group({ cat, items }: { cat: Category; items: Item[] }) {
     <div className="group">
       <button className="group-title" aria-expanded={open} onClick={() => toggle(!open)}>
         <strong>{cat}</strong>
-        <small>{items.length}</small>
         <ChevronDown />
       </button>
       {open &&

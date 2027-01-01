@@ -5,6 +5,7 @@ import {
   key,
   plain,
   formal,
+  cats,
   type Item,
   type Category,
   type Project,
@@ -398,6 +399,7 @@ export function analyse(p: Project) {
     for (const id of f.pairs) pairs.add(id)
   }
   const automatic = assignmentCache(aliases, cues, pairs)
+  const enabled = new Set(p.scanCats?.length ? p.scanCats : cats)
   for (const [index, scene] of p.scenes.entries()) {
     const f = facts[index]
     const locationId = checkHeading(scene, issues, numbers)
@@ -465,13 +467,15 @@ export function analyse(p: Project) {
       add(itemKey({ cat: i.cat, name }), { cat: i.cat, name, evidence: 'Добавлено вручную', manual: true })
     }
     if (useCache && !cached) automatic.set(f, items)
-    byScene.set(scene.id, [...items.values()])
+    const visible = [...items.values()].filter((item) => item.manual || enabled.has(item.cat))
+    byScene.set(scene.id, visible)
     if (scene.location) {
       const id = locationId
       if (!records.has(id)) records.set(id, { cat: 'Локации', name: scene.location, scenes: [] })
       records.get(id)!.scenes.push(scene)
     }
-    for (const [id, item] of items) {
+    for (const item of visible) {
+      const id = itemKey(item)
       let record = records.get(id)
       if (!record) {
         record = { cat: item.cat, name: item.name, scenes: [] }

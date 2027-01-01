@@ -85,7 +85,7 @@ export function useWorkspace(
   const serial = useRef(Promise.resolve())
   const scene = p.scenes.find((s) => s.id === selected) ?? p.scenes[0]
   const index = p.scenes.indexOf(scene)
-  const data = useMemo(() => analyse(p), [p.scenes, p.decisions])
+  const data = useMemo(() => analyse(p), [p.scenes, p.decisions, p.scanCats])
   const items = data.byScene.get(scene.id)!
   function patch(changes: Partial<Project>) {
     setProject((now) => ({ ...now, ...changes }))

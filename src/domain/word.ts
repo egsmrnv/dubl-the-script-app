@@ -31,11 +31,11 @@ function section(body: boolean) {
   const info = body ? '<w:headerReference w:type="default" r:id="header"/>' : ''
   return `<w:sectPr>${info}<w:type w:val="nextPage"/><w:pgSz w:w="${mm(page.width)}" w:h="${mm(page.height)}"/><w:pgMar w:top="${mm(page.top)}" w:right="${mm(page.right)}" w:bottom="${mm(page.bottom)}" w:left="${mm(page.left)}" w:header="${mm(page.header)}" w:footer="0" w:gutter="0"/>${body ? '<w:pgNumType w:fmt="decimal" w:start="1"/>' : ''}</w:sectPr>`
 }
-function paragraph(b: Paragraph, endCover = false) {
+function paragraph(b: Paragraph, endCover = false, hold = false) {
   const spaces = '<w:p><w:pPr><w:keepNext/></w:pPr></w:p>'.repeat(b.gap)
   return (
     spaces +
-    `<w:p><w:pPr><w:pStyle w:val="${b.kind}"/>${endCover ? section(false) : ''}</w:pPr><w:r><w:t xml:space="preserve">${escape(b.text)}</w:t></w:r></w:p>`
+    `<w:p><w:pPr><w:pStyle w:val="${b.kind}"/>${hold ? '<w:keepNext/>' : ''}${endCover ? section(false) : ''}</w:pPr><w:r><w:t xml:space="preserve">${escape(b.text)}</w:t></w:r></w:p>`
   )
 }
 function links(entries: Record<string, string>) {
@@ -47,10 +47,13 @@ function links(entries: Record<string, string>) {
 }
 export function word(p: Project, working = false) {
   const cover = coverParagraphs(p)
+  const script = paragraphs(p, working)
   const body =
     cover.map((b, i) => paragraph(b, i === cover.length - 1)).join('') +
-    paragraphs(p, working)
-      .map((b) => paragraph(b))
+    script
+      .map((b, i) =>
+        paragraph(b, false, b.kind === 'dialogue' && ['aside', 'dialogue'].includes(script[i + 1]?.kind)),
+      )
       .join('')
   const files: Record<string, string> = {
     '[Content_Types].xml': `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/></Types>`,

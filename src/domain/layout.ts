@@ -110,12 +110,15 @@ export function coverParagraphs(p: Project) {
 }
 
 export const keepsNext = (kind: Style) => ['heading', 'cue', 'aside'].includes(kind)
+const speechFollows = (kind?: Style) => kind === 'aside' || kind === 'dialogue'
 export function groupBlocks(blocks: Paragraph[]) {
   const groups: Paragraph[][] = []
   let current: Paragraph[] = []
-  for (const block of blocks) {
+  for (let i = 0; i < blocks.length; i++) {
+    const block = blocks[i]
     current.push(block)
-    if (!keepsNext(block.kind)) {
+    const glued = keepsNext(block.kind) || (block.kind === 'dialogue' && speechFollows(blocks[i + 1]?.kind))
+    if (!glued) {
       groups.push(current)
       current = []
     }
@@ -124,11 +127,36 @@ export function groupBlocks(blocks: Paragraph[]) {
   return groups
 }
 
-export type PageRow = { kind: Style; text: string; gap: number }
+export type PageRow = { kind: Style; text: string; gap: number; part?: number }
 export function rows(blocks: Paragraph[]): PageRow[] {
-  return blocks.flatMap(({ kind, text, gap }) =>
-    wrap(text, kind).map((line, i) => ({ kind, text: line, gap: i ? 0 : gap })),
+  return blocks.flatMap(({ kind, text, gap }, part) =>
+    wrap(text, kind).map((line, i) => ({ kind, text: line, gap: i ? 0 : gap, part })),
   )
+}
+function continueSpeech(list: PageRow[], cut: number, end: number, actor: string) {
+  const last = list[cut - 1]
+  const part = last.part ?? 0
+  const leftover = [
+    last.text.slice(end).trim(),
+    ...list.slice(cut).filter((row) => row.part === part).map((row) => row.text),
+  ]
+    .filter(Boolean)
+    .join(' ')
+  const rest: Paragraph[] = [{ kind: 'cue', text: actor.replace(/ \(ПРОД\.\)$/u, '') + ' (ПРОД.)', gap: 0 }]
+  if (leftover) rest.push({ kind: last.kind, text: leftover, gap: 0 })
+  let current: Paragraph | undefined
+  let currentPart: number | undefined
+  for (const row of list) {
+    const next = row.part ?? 0
+    if (next <= part) continue
+    if (current && currentPart === next) current.text += ' ' + row.text
+    else {
+      current = { kind: row.kind, text: row.text, gap: 0 }
+      currentPart = next
+      rest.push(current)
+    }
+  }
+  return rows(rest)
 }
 const size = (list: PageRow[]) => list.reduce((n, r) => n + r.gap + 1, 0)
 
@@ -188,17 +216,11 @@ export function paginate(blocks: Paragraph[]) {
         }
         if (cut) {
           const last = list[cut - 1]
-          const rest = [last.text.slice(end).trim(), ...list.slice(cut).map((r) => r.text)]
-            .filter(Boolean)
-            .join(' ')
           list.slice(0, cut - 1).forEach(emit)
           emit({ ...last, text: last.text.slice(0, end) })
           emit({ kind: 'aside', text: '(ДАЛЬШЕ)', gap: 0 })
           next()
-          list = rows([
-            { kind: 'cue', text: actor + ' (ПРОД.)', gap: 0 },
-            { kind: 'dialogue', text: rest, gap: 0 },
-          ])
+          list = continueSpeech(list, cut, end, actor)
           continue
         }
       }
@@ -217,6 +239,8 @@ export function paginate(blocks: Paragraph[]) {
       }
       list.splice(0, Math.max(i, 1)).forEach(emit)
       next()
+      if (speech && list.length && list[0].kind !== 'cue')
+        list = [{ kind: 'cue', text: actor.replace(/ \(ПРОД\.\)$/u, '') + ' (ПРОД.)', gap: 0 }, ...list]
     }
   }
   return pages

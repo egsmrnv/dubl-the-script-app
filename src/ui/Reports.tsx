@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Download, RotateCcw } from 'lucide-react'
 import { useDesk } from './state'
 import { cats, key, plain, numberFor, type Scene, type Decision } from '../domain/model'
+import { ScanCats } from './ScanCats'
 import { csv } from '../domain/export'
 import { applyFixes, type Issue } from '../domain/resources'
 import { DayFilter } from './Days'
@@ -44,13 +45,24 @@ function SceneLinks({ scenes }: { scenes: Scene[] }) {
   )
 }
 export function Resources() {
-  const { p, data } = useDesk()
+  const { p, data, patch } = useDesk()
   const initial = hashQuery()
   const [day, selectDay] = useState(initial.get('day') || '')
   const [page, select] = useState(0)
   const size = 30
   const [q, search] = useState(initial.get('q') || '')
   const [cat, filter] = useState(initial.get('cat') || '')
+  useEffect(() => {
+    const sync = () => {
+      if (!location.hash.startsWith('#/resources')) return
+      const query = hashQuery()
+      search(query.get('q') || '')
+      filter(query.get('cat') || '')
+      selectDay(query.get('day') || '')
+    }
+    window.addEventListener('hashchange', sync)
+    return () => window.removeEventListener('hashchange', sync)
+  }, [])
   useEffect(() => {
     const params = new URLSearchParams()
     if (q) params.set('q', q)
@@ -103,6 +115,7 @@ export function Resources() {
           Скачать CSV
         </button>
       </div>
+      <ScanCats value={p.scanCats} onChange={(scanCats) => patch({ scanCats })} />
       <Pager current={current} count={list.length} size={size} select={select} />
       <div className="table">
         <div className="record">
@@ -139,8 +152,9 @@ export function Review() {
   const [page, select] = useState(0)
   const size = 20
   const warnings = useMemo(() => layoutWarnings(p), [p])
-  const counts = new Map<string, number>()
-  for (const issue of data.issues) counts.set(category(issue), (counts.get(category(issue)) || 0) + 1)
+  const types = ['Оформление', 'Имена', 'Заголовки и дни', 'Текст'].filter((type) =>
+    data.issues.some((issue) => category(issue) === type),
+  )
   const selected = data.issues.filter(
     (i) =>
       (!filter || filter === category(i)) &&
@@ -149,6 +163,16 @@ export function Review() {
   const current = Math.min(page, Math.max(0, Math.ceil(selected.length / size) - 1))
   const batch = selected.filter(fixable)
   const unassigned = p.scenes.filter((s) => !s.storyDay).length
+  useEffect(() => {
+    const sync = () => {
+      if (!location.hash.startsWith('#/review')) return
+      const query = hashQuery()
+      search(query.get('q') || '')
+      choose(query.get('type') || '')
+    }
+    window.addEventListener('hashchange', sync)
+    return () => window.removeEventListener('hashchange', sync)
+  }, [])
   useEffect(() => {
     const params = new URLSearchParams()
     if (q) params.set('q', q)
@@ -182,16 +206,16 @@ export function Review() {
             select(0)
           }}
         >
-          <option value="">Все замечания ({data.issues.length})</option>
-          {['Оформление', 'Имена', 'Заголовки и дни', 'Текст'].map((t) => (
+          <option value="">Все замечания</option>
+          {types.map((t) => (
             <option value={t} key={t}>
-              {t} ({counts.get(t) || 0})
+              {t}
             </option>
           ))}
         </select>
-        {batch.length > 1 && (
+        {!!batch.length && (
           <button className="solid" onClick={() => correct(batch)}>
-            Исправить оформление ({batch.length})
+            Исправить оформление
           </button>
         )}
       </div>

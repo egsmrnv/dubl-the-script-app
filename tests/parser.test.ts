@@ -70,6 +70,23 @@ test('ТВ и ремарки', () => {
     ['caption', 'voice', 'insert', 'cue', 'aside', 'dialogue'],
   )
 })
+test('Отключённая категория убирает автоматические находки и сохраняет ручные', () => {
+  const p = demo()
+  const before = analyse(p)
+  assert.ok(before.records.some((item) => item.cat === 'Транспорт'))
+  p.scanCats = p.scanCats.filter((cat) => cat !== 'Транспорт')
+  const hidden = analyse(p)
+  assert.ok(!hidden.records.some((item) => item.cat === 'Транспорт' && item.scenes.length))
+  assert.ok(hidden.records.some((item) => item.cat === 'Реквизит'))
+  p.scenes[2].manual = [{ cat: 'Транспорт', name: 'Запасной автобус' }]
+  assert.ok(analyse(p).records.some((item) => item.name === 'Запасной автобус'))
+  p.scanCats = [...p.scanCats, 'Транспорт']
+  assert.ok(analyse(p).records.some((item) => item.cat === 'Транспорт' && item.name !== 'Запасной автобус'))
+  const old = JSON.parse(JSON.stringify(demo()))
+  delete old.scanCats
+  assert.deepEqual(schema.parse(old).scanCats, schema.parse(demo()).scanCats)
+})
+
 test('Сериализация, номера, защита CSV', () => {
   const p = demo()
   assert.deepEqual(schema.parse(JSON.parse(JSON.stringify(p))), p)
