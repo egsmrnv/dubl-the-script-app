@@ -225,9 +225,11 @@ export function Inspector() {
           <>
             <button className="scene-facts" onClick={() => show('Сцена')}>
               <strong>{s.location || 'Добавить место'}</strong>
-              <span>{places[s.place]}</span>
-              <span>{s.time || 'Время не указано'}</span>
-              <span>{s.storyDay ? 'СД ' + s.storyDay : 'День не указан'}</span>
+              <small className="scene-meta">
+                <span>{places[s.place]}</span>
+                <span>{s.time || 'Время не указано'}</span>
+                <span>{s.storyDay ? 'СД ' + s.storyDay : 'День не указан'}</span>
+              </small>
             </button>
             {p.mode === 'Телепрограмма' && (
               <button className="link" onClick={() => show('Сцена')}>
