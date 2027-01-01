@@ -126,7 +126,6 @@ textarea {
 header,
 footer,
 .file-actions,
-.brand,
 nav,
 .bar,
 .row,
@@ -146,24 +145,6 @@ header {
   justify-content: space-between;
   gap: 0.8em;
 }
-.brand {
-  color: #080c0e;
-  font-weight: 800;
-  font-size: 1.75em;
-  letter-spacing: -0.055em;
-  gap: 0.34em;
-}
-.brand:after {
-  content: '';
-  width: 1px;
-  height: 1em;
-  background: #bcc9ce;
-  margin-left: 0.44em;
-}
-.brand img {
-  width: 1.27em;
-  height: 1.27em;
-}
 .menu {
   position: relative;
 }
@@ -172,7 +153,7 @@ header {
   font-weight: 600;
   letter-spacing: -0.023em;
   padding: 0.45em 0.23em;
-  max-width: 17vw;
+  max-width: 28vw;
 }
 .project-btn span {
   white-space: nowrap;
@@ -548,9 +529,6 @@ aside,
   .inspector .bar {
     padding-left: 2.5vw;
   }
-  .brand:after {
-    margin-left: 0.64em;
-  }
 }
 .group-title svg:last-child {
   margin-left: auto;
@@ -620,9 +598,6 @@ footer span {
   .open-right {
     display: flex;
   }
-  .brand {
-    font-size: 1.35em;
-  }
   .file-actions > button span,
   .file-actions .solid span,
   .file-actions .solid svg:last-child {
@@ -670,19 +645,15 @@ footer span {
     grid-template-columns: 1fr;
   }
   .outline,
-  .expand,
-  .brand:after {
+  .expand {
     display: none;
   }
   .open-left {
     display: flex;
   }
-  .brand {
-    font-size: 1.28em;
-  }
   .project-btn {
     font-size: 1em;
-    max-width: 20vw;
+    max-width: 32vw;
   }
   nav button {
     font-size: 0.93em;
@@ -705,12 +676,8 @@ footer span {
     padding: 0 12px 45px;
     gap: 12px;
   }
-  .brand:after {
-    display: block;
-    margin-left: 4px;
-  }
   .project-btn {
-    max-width: 43vw;
+    max-width: 52vw;
     gap: 0.4em;
   }
   .file-actions {
@@ -781,14 +748,8 @@ footer span {
   }
 }
 @media (max-width: 399px) {
-  .brand {
-    font-size: 17px;
-  }
-  .brand:after {
-    display: none;
-  }
   .project-btn {
-    max-width: 39vw;
+    max-width: 48vw;
   }
   nav button {
     font-size: 13px;
@@ -802,12 +763,11 @@ footer span {
   }
 }
 @media (max-width: 355px) {
-  .brand,
   nav svg {
     display: none;
   }
   .project-btn {
-    max-width: 60vw;
+    max-width: 62vw;
   }
   .tools {
     flex-wrap: wrap;

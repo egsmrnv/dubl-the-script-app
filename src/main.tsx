@@ -37,10 +37,6 @@ function Header() {
   const { p, data, setView, view, show, side, focus } = useDesk()
   return (
     <header>
-      <div className="brand">
-        <img src="./clapper.svg" alt="" />
-        Дубль
-      </div>
       <Menu
         label="Меню проекта"
         align="left"
@@ -174,7 +170,7 @@ function App({
   const w = useWorkspace(start, failure)
   const { p, scene, index, view, focused, drawer, side, modal, focus, error, busy, toast } = w
   useEffect(() => {
-    document.title = p.title + ' — Дубль'
+    document.title = p.title.trim() || 'Сценарий'
   }, [p.title])
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {

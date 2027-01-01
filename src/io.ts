@@ -1,15 +1,16 @@
 import { createStore, get, del, values, update } from 'idb-keyval'
 import { demo } from './domain/demo'
-import { schema, type Project } from './domain/model'
+import { type Project } from './domain/model'
+import { readProject } from './domain/catalog'
 
 const db = createStore('dubl-editor-1', 'scripts')
 type Entry = { project: Project; selected: string; version: string }
 export async function library() {
-  return (await values<Entry>(db)).map((v) => v.project)
+  return (await values<Entry>(db)).map((v) => readProject(v.project))
 }
 export async function openProject(id?: string) {
   const entry = await get<Entry>(id || localStorage.getItem('dubl:last') || '', db)
-  if (entry) return { ...entry, project: schema.parse(entry.project) }
+  if (entry) return { ...entry, project: readProject(entry.project) }
   const p = demo()
   return { project: p, selected: p.scenes[2].id, version: '' }
 }
@@ -35,9 +36,13 @@ export async function loadFile(file: File) {
   if (file.size > limit * 1024 * 1024) throw Error('Размер файла превышает ' + limit + ' МБ.')
   const buffer = new Uint8Array(await file.arrayBuffer())
   if (/\.json$/i.test(file.name)) {
-    const p = schema.safeParse(JSON.parse(new TextDecoder().decode(buffer)))
-    if (!p.success) throw Error('Это не резервная копия Дубля версии 1.')
-    return { ...p.data, id: crypto.randomUUID() }
+    const raw = JSON.parse(new TextDecoder().decode(buffer))
+    try {
+      const p = readProject(raw)
+      return { ...p, id: crypto.randomUUID() }
+    } catch {
+      throw Error('Это не резервная копия проекта.')
+    }
   }
   if (/\.docx$/i.test(file.name)) {
     const { unzipSync, strFromU8 } = await import('fflate')
@@ -62,7 +67,7 @@ export async function loadFile(file: File) {
       )
       .join('\n')
   }
-  if (!/\.(txt|fountain|md)$/i.test(file.name)) throw Error('Выберите TXT, Fountain, DOCX или JSON Дубля.')
+  if (!/\.(txt|fountain|md)$/i.test(file.name)) throw Error('Выберите TXT, Fountain, DOCX или JSON проекта.')
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(buffer)
   } catch {
