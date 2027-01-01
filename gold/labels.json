@@ -515,6 +515,180 @@
         }
       ],
       "issues": []
+    },
+    {
+      "id": "pavilion",
+      "title": "Павильон",
+      "source": "gold/texts/pavilion.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "studio",
+          "location": "Мастерская",
+          "time": "День",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Мастерская" },
+            { "cat": "Реквизит", "name": "Молоток" }
+          ]
+        },
+        {
+          "number": "2",
+          "place": "studio",
+          "location": "Цех",
+          "time": "Ночь",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Цех" },
+            { "cat": "Реквизит", "name": "Лампа" }
+          ]
+        }
+      ],
+      "issues": [
+        { "scene": "1", "title": "Формат заголовка" },
+        { "scene": "2", "title": "Формат заголовка" }
+      ]
+    },
+    {
+      "id": "int-ext-latin",
+      "title": "Совмещённая площадка INT./EXT.",
+      "source": "gold/texts/int-ext-latin.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "both",
+          "location": "Купе",
+          "time": "Ночь",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Купе" },
+            { "cat": "Реквизит", "name": "Столик" },
+            { "cat": "Реквизит", "name": "Лампа" }
+          ]
+        }
+      ],
+      "issues": [{ "scene": "1", "title": "Неполный заголовок" }]
+    },
+    {
+      "id": "insert-12b",
+      "title": "Вставной номер 12Б",
+      "source": "gold/texts/insert-12b.txt",
+      "scenes": [
+        {
+          "number": "12",
+          "place": "ext",
+          "location": "Пристань",
+          "time": "Утро",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Пристань" },
+            { "cat": "Реквизит", "name": "Фонарь" }
+          ]
+        },
+        {
+          "number": "12Б",
+          "place": "ext",
+          "location": "Пристань",
+          "time": "День",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Пристань" },
+            { "cat": "Реквизит", "name": "Канат" }
+          ]
+        },
+        {
+          "number": "13",
+          "place": "int",
+          "location": "Касса",
+          "time": "Вечер",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Касса" },
+            { "cat": "Реквизит", "name": "Ключ" }
+          ]
+        }
+      ],
+      "issues": []
+    },
+    {
+      "id": "stunt-list",
+      "title": "Явный перечень каскадёров",
+      "source": "gold/texts/stunt-list.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "ext",
+          "location": "Крыша",
+          "time": "Ночь",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Крыша" },
+            { "cat": "Каскадёры", "name": "падение с крыши" },
+            { "cat": "Каскадёры", "name": "прыжок с лестницы" },
+            { "cat": "Реквизит", "name": "Ящик" }
+          ]
+        }
+      ],
+      "issues": []
+    },
+    {
+      "id": "fountain-hash",
+      "title": "Номер Fountain в решётках",
+      "source": "gold/texts/fountain-hash.txt",
+      "scenes": [
+        {
+          "number": "13B",
+          "place": "ext",
+          "location": "Pier",
+          "time": "День",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Pier" },
+            { "cat": "Реквизит", "name": "Фонарь" }
+          ]
+        }
+      ],
+      "issues": [{ "scene": "13B", "title": "Формат заголовка" }]
+    },
+    {
+      "id": "later-time",
+      "title": "Время «позже»",
+      "source": "gold/texts/later-time.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "ext",
+          "location": "Набережная",
+          "time": "Позже",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Набережная" },
+            { "cat": "Спецэффекты", "name": "Туман" }
+          ]
+        }
+      ],
+      "issues": [{ "scene": "1", "title": "Уточните время суток" }]
+    },
+    {
+      "id": "dialogue-other-prop",
+      "title": "Предмет только в реплике рядом с действием",
+      "source": "gold/texts/dialogue-other-prop.txt",
+      "scenes": [
+        {
+          "number": "1",
+          "place": "int",
+          "location": "Кухня",
+          "time": "Вечер",
+          "storyDay": "",
+          "resources": [
+            { "cat": "Локации", "name": "Кухня" },
+            { "cat": "Персонажи", "name": "Ольга" },
+            { "cat": "Реквизит", "name": "Письмо" },
+            { "cat": "Реквизит", "name": "Стол" }
+          ]
+        }
+      ],
+      "issues": []
     }
   ]
 }
