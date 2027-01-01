@@ -2,6 +2,22 @@
 
 Инструкции действуют для всего дерева. Документацию и тексты интерфейса ведём на русском. Идентификаторы кода — на английском.
 
+Карта документов: [docs/README.md](docs/README.md). Пользовательский путь: [docs/guide.md](docs/guide.md). Правила кода ниже не заменяются инструкцией пользователя.
+
+## Где править
+
+| Задача | Куда смотреть |
+| --- | --- |
+| Разбор текста | `src/domain/parser.ts`, `src/domain/fountain.ts`, `src/domain/docx.ts`, `docs/rules.md` |
+| Ведомость и имена | `src/domain/resources.ts`, `src/domain/dictionary.ts`, `src/domain/catalogue.ts` |
+| Лист, DOCX, печать | `src/domain/layout.ts`, `src/domain/word.ts`, `src/ui/Pages.tsx`, `docs/formatting.md` |
+| Статистика | `src/domain/plan.ts`, `src/ui/Stats.tsx` |
+| Оболочка редактора | `src/main.tsx`, `src/ui/`, `src/style.css` |
+| Хранение и файлы | `src/io.ts` |
+| Эталон разбора | `gold/`, `npm run gold` |
+
+Не кладите в репозиторий пользовательские JSON, выгрузки CSV, PDF и подлинные сценарии. Их шаблоны уже перечислены в `.gitignore`.
+
 ## Перед изменением
 
 1. Прочитайте [постановку](docs/brief.md), [правила разбора](docs/rules.md), [правила оформления](docs/formatting.md) и последние [решения](docs/decisions/README.md). Сверьте задачу с открытыми вопросами.
